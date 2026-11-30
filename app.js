@@ -1,5 +1,5 @@
 import {createRun,selectFact,transition,fnv1a,officialScore,OFFICIAL_LENGTH,BONUS_METERS,BONUS_EVERY,EXPERT_METERS} from './engine.js';
-import {levelOf,inHall} from './champions.js';
+import {levelOf,isBoss,HALL_OF_FAME} from './champions.js';
 import {read,write,forget} from './storage.js';
 import {World} from './world.js';
 import {Sound} from './audio.js';
@@ -39,28 +39,28 @@ const S={
   howCrash:'Sem vagões, a locomotiva segue sozinha, e o próximo erro encerra a partida.',
   howPerks:'São 11 bônus, e alguns são raros, como Backup, Escudo, Cafezinho e Mapeamento de dados.',
   howScore:'No Casual, a pontuação é a distância. Na Competição, cada partida tem 30 afirmações e vale o número de acertos (normais + bônus).',
-  howBoard:'Na Competição, cada pessoa tem 3 partidas de 30 afirmações por mês e vale a melhor. Quem completa as 3 concorre ao sorteio. O Casual é ilimitado e tem um ranking à parte, sem prêmio.',
+  howBoard:'Na Competição, cada pessoa tem 3 partidas de 30 afirmações por mês e vale a melhor. O Casual é ilimitado e tem um ranking à parte, sem prêmio.',
   howMonthly:'Antes da Competição, leia o texto do mês. A cada 5 desvios (no 3º, 8º, 13º...) cai uma pergunta sobre ele, para todo mundo nas mesmas posições.',
   readTitle:'Texto do mês',readIntro:'Leitura obrigatória antes da Competição. Leia com atenção: a cada 5 desvios cai uma pergunta sobre este texto, e quem leu se dá melhor.',readScroll:'Role o texto até o fim para continuar',readWait:'Continue lendo… libera em {s} s',readDone:'Li o texto, ver as regras',readDoneHome:'Li o texto',readAgain:'Já li, ver as regras',reread:'Reler o texto do mês',homeRead:'Texto do mês',homeReadHint:'{title} · leitura obrigatória antes da Competição',homeReadDone:'{title} · lido',monthlyChip:'Do texto do mês',fromText:'Do texto do mês: {title}',
   howExpert:'A partir de 10 km começa a Zona de pegadinhas: as perguntas ficam bem mais difíceis e valem mais metros.',expertToast:'10 km: começou a Zona de pegadinhas! Leia com muita atenção.',expertChip:'Pegadinha',
   howBonus:'A cada 5 desvios vem uma pergunta bônus do Dezembro Vermelho, num cartão vermelho. Acertou: +500 m. Errou: nada acontece. Ela aparece nas mesmas posições para todo mundo.',
   bonusChip:'Pergunta bônus',bonusRule:'Acertou: +{meters} · Errou: sem penalidade',bonusRight:'Bônus garantido!',bonusMiss:'Não foi dessa vez',bonusTimeout:'O tempo do bônus acabou',bonusStat:'Bônus',
   howOfficial:'Na Competição não dá para pausar, e sair da aba durante uma afirmação conta como tempo esgotado.',
-  prize:'R$ 100 + R$ 100 no Flash',
-  prizeRule:'R$ 100 para quem mais acertar na Competição e R$ 100 sorteados entre quem completar as 3 partidas do mês.',
+  prize:'Voucher de R$ 200 no Flash',
+  prizeRule:'Para quem mais acertar na Competição do mês. A chefona 👑 não concorre: derrote ela!',
   champLevel:['','Nível de desafio 1 (campeão): você tem 12 s por afirmação.','Nível de desafio 2 (bicampeão): 12 s por afirmação e 2 vagões.'],
   champBadge:'Campeão',rowPts:'{count} acertos',rowDist:'{d}',
-  newsBtn:'Novidades 🎄',tabHall:'Hall da Fama',hallNote:'Liga dos 3 primeiros de novembro: jogam entre si, com as mesmas regras da Competição. Vale reconhecimento e destaque na newsletter.',hallPrize:'Hall da Fama',hallPrizeRule:'Você está no Hall da Fama: disputa com os outros campeões, em ranking próprio. Vale reconhecimento e destaque na newsletter.',hallRank:'{rank}º lugar no Hall da Fama',raffleTitle:'Sorteio do mês',raffleNote:'Concorre quem completou as 3 partidas de Competição. Cada pessoa tem 1 cupom + 1 por acerto do texto do mês (melhor partida).',raffleEmpty:'Ninguém completou as 3 partidas ainda.',raffleTickets:'{count} cupons',raffleDraw:'Sortear agora',raffleWinner:'Sorteado(a): {name}',
+  newsBtn:'Novidades',tabHall:'Hall da Fama',hallNote:'O pódio de cada mês da Competição.',bossBadge:'Chefona',beatBoss:'derrotou a chefona',bossPrize:'Você é a chefona 👑',bossPrizeRule:'Você não concorre ao voucher: sua missão é não ser derrotada. Quem terminar acima de você no ranking derrota a chefona.',bossOver:'👑 Você é a chefona: veja quem conseguiu te derrotar no ranking.',
   official:'Competição',officialLeft:'{count} de {total} partidas disponíveis neste mês',officialNone:'Você já usou suas 3 partidas de Competição deste mês',
   officialLoading:'Verificando suas partidas de Competição',officialUnavailable:'Identifique-se para jogar a Competição. O Casual está liberado.',
   train:'Casual',trainHint:'Partidas ilimitadas, com ranking à parte e sem prêmio',trainAgain:'Jogar Casual',
   officialIntro:'Competição: partida {n} de {total}',
-  officialRules:['Leia o texto do mês com atenção: a cada 5 desvios (no 3º, 8º, 13º...) cai uma pergunta sobre ele. Quem lê se dá melhor no jogo.','A tentativa é contada assim que a partida começa, mesmo que você feche o jogo no meio.','Não dá para pausar.','Se você sair da aba ou trocar de janela durante uma afirmação, ela conta como tempo esgotado.','Cada partida tem 30 afirmações, as mesmas para todo mundo. Vale a partida com mais acertos (normais + bônus). No empate, ganha quem acertou mais do texto do mês e do bônus, depois a maior distância.','Completou as 3 partidas? Você concorre ao sorteio de R$ 100. Cada acerto do texto do mês vale um cupom a mais.','Quer treinar antes? O modo Casual é ilimitado.'],
+  officialRules:['Leia o texto do mês com atenção: a cada 5 desvios (no 3º, 8º, 13º...) cai uma pergunta sobre ele. Quem lê se dá melhor no jogo.','A tentativa é contada assim que a partida começa, mesmo que você feche o jogo no meio.','Não dá para pausar.','Se você sair da aba ou trocar de janela durante uma afirmação, ela conta como tempo esgotado.','Cada partida tem 30 afirmações, as mesmas para todo mundo. Vale a partida com mais acertos (normais + bônus). No empate, ganha quem acertou mais do texto do mês e do bônus, depois a maior distância.','Quer treinar antes? O modo Casual é ilimitado.'],
   officialStart:'Começar a partida',nextOfficial:'Competição · {count} {word}',notNow:'Agora não',
   officialBadge:'Competição',trainBadge:'Casual',
   officialOver:'Competição: partida {n} de {total}',trainOver:'Partida Casual: vale só para o ranking Casual, sem prêmio.',
   casualRank:'{rank}º lugar no ranking Casual do mês',tabComp:'Competição',tabCasual:'Casual',tabAll:'Geral',
-  homeBoard:'Ranking do mês',homeBoardEmpty:'Ninguém jogou a Competição ainda este mês. O primeiro lugar está livre!',homeCasualEmpty:'Ninguém jogou o Casual ainda este mês.',homeCompNote:'Mais acertos ganha R$ 100 · Sorteio de R$ 100',homeCasualNote:'Partidas ilimitadas, sem prêmio',seeBoard:'Ver ranking completo',
+  homeBoard:'Ranking do mês',homeBoardEmpty:'Ninguém jogou a Competição ainda este mês. O primeiro lugar está livre!',homeCasualEmpty:'Ninguém jogou o Casual ainda este mês.',homeCompNote:'Vale o voucher de R$ 200 no Flash',homeCasualNote:'Partidas ilimitadas, sem prêmio',seeBoard:'Ver ranking completo',
   casualNote:'Ranking Casual: partidas ilimitadas, sem prêmio.',allNote:'Melhor resultado de cada pessoa em todas as Competições.',
   leftTab:'Você saiu da aba: conta como tempo esgotado',
   officialFailed:'Não foi possível iniciar a Competição. Tente de novo.',
@@ -172,8 +172,8 @@ function prizeArt() {
     <g transform="translate(4 40) rotate(-8)"><rect x="0" y="0" width="22" height="20" rx="6" fill="#ffffff"/><path d="M4 5h3l3 9h8l2-6H8" fill="#ffe66d" stroke="#2b0a16" stroke-width="1.6" stroke-linejoin="round"/><circle cx="11" cy="17" r="1.6" fill="#2b0a16"/><circle cx="17" cy="17" r="1.6" fill="#2b0a16"/></g>
   </svg>`;
 }
-function prizeCard(hall=inHall(board.uid)) {
-  return `<div class="prize-card"><div class="prize-text"><span class="prize-kicker">${icon('trophy')}${hall?esc(t('tabHall')):'Prêmio do mês'}</span><strong>${esc(t(hall?'hallPrize':'prize'))}</strong><small>${esc(t(hall?'hallPrizeRule':'prizeRule'))}</small></div>${prizeArt()}</div>`;
+function prizeCard(boss=isBoss(board.uid)) {
+  return `<div class="prize-card"><div class="prize-text"><span class="prize-kicker">${icon('trophy')}Prêmio do mês</span><strong>${esc(t(boss?'bossPrize':'prize'))}</strong><small>${esc(t(boss?'bossPrizeRule':'prizeRule'))}</small></div>${prizeArt()}</div>`;
 }
 function officialButton() {
   const left=board.officialLeft();
@@ -406,7 +406,7 @@ function saveBest(announce=true) {
   const km=Math.floor(state.distance/1000);
   if(km>station){const crossed=station*1000<EXPERT_METERS&&km*1000>=EXPERT_METERS;station=km;if(announce)toast(crossed?t('expertToast'):t('station',{name:STATIONS[(km-1)%STATIONS.length],count:number.format(km)}));}
 }
-const league=()=>inHall(board.uid)?'hall':'month';
+const league=()=>'month';
 function officialRun(done=false) {
   return {...officialScore(state),right:state.rightCount,streak:state.bestStreak,text:state.monthlyRight||0,done};
 }
@@ -433,9 +433,9 @@ function finish() {
 function renderOver() {
   const perks=state.perksTaken.length;
   $('#over-view').innerHTML=`<section class="run-over"><div class="dialog"><div class="over-main"><h2>${esc(t(quit?'quitOver':'runOver'))}</h2><div class="run-distance num">${official?esc(t('rowPts',{count:number.format(officialScore(state).pts)})):esc(meters(state.distance))}</div>${official?`<p class="over-best">${esc(meters(state.distance))}</p>`:''}
-    ${overRank!=null?`<p class="over-rank">${icon('trophy')}<span>${esc(t(official?(league()==='hall'?'hallRank':'yourRank'):'casualRank',{rank:number.format(overRank)}))}</span></p>`:''}
+    ${overRank!=null?`<p class="over-rank">${icon('trophy')}<span>${esc(t(official?'yourRank':'casualRank',{rank:number.format(overRank)}))}</span></p>`:''}
     <p class="over-mode ${official?'is-official':''}">${esc(official?t('officialOver',{n:officialNumber,total:OFFICIAL_PER_MONTH}):t('trainOver'))}</p>
-    ${overNote?`<p class="over-note">${esc(overNote)}</p>`:''}
+    ${overNote?`<p class="over-note">${esc(overNote)}</p>`:''}${official&&isBoss(board.uid)?`<p class="over-note">${esc(t('bossOver'))}</p>`:''}
     <div class="over-best">${esc(t('best'))} <strong class="num">${esc(meters(best))}</strong>${state.distance>priorBest&&state.distance>0?` ${icon('trophy')}`:''}</div>
     <div class="stat-grid${state.bonusCount?' has-bonus':''}"><div class="stat"><strong class="num">${number.format(state.rightCount)}/${number.format(state.forkCount-state.bonusCount)}</strong>${esc(t('factsRightLabel'))}</div><div class="stat"><strong class="num">${number.format(state.bestStreak)}</strong>${esc(t('bestStreak'))}</div>${state.bonusCount?`<div class="stat stat-bonus"><strong class="num">${number.format(state.bonusRight)}/${number.format(state.bonusCount)}</strong>${esc(t('bonusStat'))}</div>`:''}</div>
     ${perks?`<p class="summary">${esc(t('perksTaken'))}</p><div class="perk-collection">${perkList('chip')}</div>`:''}</div>
@@ -540,23 +540,27 @@ function maybeNews() {
   if(seen!==NEWS_VERSION&&!qaEnabled)showNews();
 }
 function showNews() {
-  const hall=inHall(board.uid),level=levelOf(board.uid);
-  const items=[
-    ['🎯','Partida com 30 afirmações','Cada partida da Competição agora tem 30 afirmações, as mesmas para todo mundo. Ter mais tempo livre não dá vantagem.'],
-    ['✅','Ganha quem acerta mais','O ranking passa a contar acertos (normais + bônus), não distância. Empate: mais acertos do texto do mês e do bônus, depois a maior distância.'],
-    ['💰','Dois prêmios de R$ 100 no Flash','R$ 100 para quem mais acertar e R$ 100 sorteados entre quem completar as 3 partidas do mês.'],
-    ['🎟️','Leu, ganhou cupom','No sorteio, cada pessoa tem 1 cupom + 1 por acerto do texto do mês. Ler o texto aumenta suas chances.'],
-    ['🏆','Hall da Fama','Os 3 primeiros de novembro (Rê, Leonardo Silveira e Henrique) agora disputam entre si, numa liga própria. Fica mais fácil chegar ao topo!'],
-    ['⏱️','Nível de desafio','Quem já venceu joga com 12 s por afirmação. Bicampeões, também com 2 vagões.'],
-    ['❤️','Bônus do Dezembro Vermelho','As perguntas bônus agora falam de prevenção ao HIV, à aids e a outras ISTs. Acertou: +500 m.']
+  const boss=isBoss(board.uid);
+  const cards=[
+    ...(boss?[['Você é a chefona','Neste mês você aparece com coroa no ranking e não concorre ao voucher. Sua missão é não ser derrotada.']]:[]),
+    ['Partida com 30 afirmações','Cada partida da Competição tem 30 afirmações, iguais para todo mundo. Ter mais tempo livre não dá vantagem.'],
+    ['Ganha quem acerta mais','O ranking conta acertos, não distância. No empate, valem os acertos do texto do mês e do bônus.'],
+    ['Voucher de R$ 200','O prêmio vai inteiro para quem mais acertar na Competição do mês.'],
+    ['Derrote a chefona','A Rê, campeã de novembro, aparece com uma coroa. Ela não concorre ao voucher. Termine acima dela.'],
+    ['Nível de desafio','Quem já venceu joga com 12 segundos por afirmação, em vez de 15.'],
+    ['Hall da Fama','Nova aba no Ranking com o pódio de cada mês.'],
+    ['Bônus do Dezembro Vermelho','Perguntas sobre prevenção ao HIV, à aids e a outras ISTs. Acertou: +500 m.']
   ];
-  const you=hall?`<p class="news-you">🏆 Você está no <b>Hall da Fama</b>: disputa com os outros campeões, em ranking próprio.${level?' Como campeã(o), joga com 12 s por afirmação.':''}</p>`:'';
-  showOverlay('news',`<div class="news-hero" aria-hidden="true"><span class="news-flake f1">❄</span><span class="news-flake f2">❅</span><span class="news-flake f3">❆</span><span class="news-flake f4">❄</span><span class="news-ribbon">🎗️</span><span class="news-tree">🎄</span></div>
-    <p class="news-kicker">Novidades de dezembro</p><h2>Regras novas no Expresso LGPD</h2>
-    <p class="news-lead">Mudamos a Competição para ficar mais justa para todo mundo. Boas festas e bom jogo! 🎁</p>${you}
-    <ul class="news-list">${items.map(([e,title,text])=>`<li><span class="news-emoji" aria-hidden="true">${e}</span><span><b>${esc(title)}</b>${esc(text)}</span></li>`).join('')}</ul>
-    <p class="news-foot">🎗️ Dezembro Vermelho: prevenção, testagem e cuidado. Faça o teste, é rápido e gratuito no SUS.</p>
-    <div class="dialog-actions"><button type="button" class="primary" data-action="news-ok">${icon('play')}Entendi, bora jogar!</button></div>`,'Novidades de dezembro');
+  const n=cards.length;
+  showOverlay('news',`<p class="news-kicker">Novidades de dezembro</p><h2>Regras novas</h2>
+    <p class="news-lead">Arraste para o lado para ver cada mudança.</p>
+    <div class="news-track" id="news-track" tabindex="0" aria-label="Novidades">${cards.map(([title,text],i)=>`<article class="news-car" aria-label="${i+1} de ${n}"><span class="news-num">${String(i+1).padStart(2,'0')}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></article>`).join('')}</div>
+    <div class="news-rail" aria-hidden="true">${cards.map((_,i)=>`<span class="news-stop${i?'':' is-on'}"></span>`).join('')}</div>
+    <div class="dialog-actions"><button type="button" class="primary" data-action="news-next" id="news-next">Próximo</button></div>`,'Novidades de dezembro');
+  const track=$('#news-track'),stops=[...app.querySelectorAll('.news-stop')],next=$('#news-next');
+  const at=()=>Math.round(track.scrollLeft/(track.firstElementChild.offsetWidth+12));
+  const sync=()=>{const i=Math.min(n-1,at());stops.forEach((s,k)=>s.classList.toggle('is-on',k<=i));const last=i>=n-1||track.scrollLeft+track.clientWidth>=track.scrollWidth-4;next.textContent=last?'Entendi, bora jogar':'Próximo';next.dataset.action=last?'news-ok':'news-next';};
+  track.addEventListener('scroll',sync,{passive:true});sync();
 }
 function showSettings() {
   showOverlay('settings',`<h2>${esc(t('settings'))}</h2><label class="setting-row" for="set-sound">${esc(t('sound'))}<input type="checkbox" id="set-sound" data-setting="sound" ${settings.sound?'checked':''}></label><label class="setting-row" for="set-reduced">${esc(t('reducedMotion'))}<input type="checkbox" id="set-reduced" data-setting="reduced" ${settings.reduced?'checked':''}></label><div class="dialog-actions"><button type="button" class="secondary" data-action="profile">Alterar nome e e-mail</button>${button('deleteData','delete-data','secondary danger')}</div>`,t('settings'));
@@ -564,12 +568,16 @@ function showSettings() {
 function showHow() {
   showOverlay('how',`<h2>${esc(t('how'))}</h2><p>${esc(t('howIntro'))}</p><ol class="how-list">${['howFact','howRight','howWrong','howCrash','howPerks','howScore','howExpert','howMonthly','howBonus','howBoard','howOfficial'].map(key=>`<li>${esc(t(key))}</li>`).join('')}</ol><p class="keyboard-guide">${esc(t('keys'))}</p>`,t('how'));
 }
+function avatar(row,name) {
+  const initials=esc(String(name).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?');
+  return `<span class="avatar${row.boss?' is-boss':''}" aria-hidden="true">${row.photo?`<img src="${esc(row.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span>${initials}</span>${row.boss?'<i class="crown">👑</i>':''}</span>`;
+}
 function boardRow(row,names,compact=false) {
   const name=names[row.id]||t('someone');
   const pts=row.pts!=null;
-  const right=compact?'':`<small>${esc(pts?meters(row.distance):t('rowRight',{count:number.format(row.right||0)}))}</small>`;
-  const champ=row.champ?` <em class="champ">${icon('trophy')}${esc(t('champBadge'))}</em>`:'';
-  return `<li class="board-row${row.you?' you':''}"><span class="rank num">${number.format(row.rank)}</span><span class="name"><span class="player">${esc(name)}${champ}${row.you?` <em>${esc(t('you'))}</em>`:''}</span>${right}</span><strong class="num">${esc(pts?t('rowPts',{count:number.format(row.pts)}):meters(row.distance))}</strong></li>`;
+  const right=compact?'':`<small>${esc(pts?meters(row.distance):t('rowRight',{count:number.format(row.right||0)}))}${row.beat?` · ⚔️ ${esc(t('beatBoss'))}`:''}</small>`;
+  const champ=row.boss?` <em class="champ boss">👑 ${esc(t('bossBadge'))}</em>`:row.champ?` <em class="champ">${icon('trophy')}${esc(t('champBadge'))}</em>`:'';
+  return `<li class="board-row${row.you?' you':''}${row.boss?' is-boss':''}"><span class="rank num">${row.boss?'👑':number.format(row.rank)}</span>${avatar(row,name)}<span class="name"><span class="player">${esc(name)}${champ}${row.you?` <em>${esc(t('you'))}</em>`:''}</span>${right}</span><strong class="num">${esc(pts?t('rowPts',{count:number.format(row.pts)}):meters(row.distance))}</strong></li>`;
 }
 async function boardList(rows,limit,compact) {
   const top=rows.slice(0,limit),own=rows.find(r=>r.you&&r.rank>limit);
@@ -579,10 +587,14 @@ async function boardList(rows,limit,compact) {
 }
 function showBoard(nextPeriod='month') {
   period=nextPeriod;
-  showOverlay('board',`<h2>${esc(t('leaderboard'))}</h2>${period==='month'?prizeCard(false):period==='hall'?prizeCard(true):''}<div class="tabs tabs-4" role="tablist"><button type="button" role="tab" aria-selected="${period==='hall'}" data-period="hall">${esc(t('tabHall'))}</button><button type="button" role="tab" aria-selected="${period==='month'}" data-period="month">${esc(t('tabComp'))}</button><button type="button" role="tab" aria-selected="${period==='casual'}" data-period="casual">${esc(t('tabCasual'))}</button><button type="button" role="tab" aria-selected="${period==='all'}" data-period="all">${esc(t('tabAll'))}</button></div><div id="board-content" aria-live="polite"><p class="board-note">${esc(t('boardLoading'))}</p></div>`,t('leaderboard'));
+  showOverlay('board',`<h2>${esc(t('leaderboard'))}</h2>${period==='month'?prizeCard(false):''}<div class="tabs tabs-4" role="tablist"><button type="button" role="tab" aria-selected="${period==='hall'}" data-period="hall">${esc(t('tabHall'))}</button><button type="button" role="tab" aria-selected="${period==='month'}" data-period="month">${esc(t('tabComp'))}</button><button type="button" role="tab" aria-selected="${period==='casual'}" data-period="casual">${esc(t('tabCasual'))}</button><button type="button" role="tab" aria-selected="${period==='all'}" data-period="all">${esc(t('tabAll'))}</button></div><div id="board-content" aria-live="polite"><p class="board-note">${esc(t('boardLoading'))}</p></div>`,t('leaderboard'));
   fillBoard(period);
 }
+function hallHtml() {
+  return `<p class="board-note">${esc(t('hallNote'))}</p>`+HALL_OF_FAME.map(m=>`<h3>${esc(m.month)}</h3><ol class="board-list hall-list">${m.people.map((p,i)=>`<li class="board-row"><span class="rank">${['🥇','🥈','🥉'][i]||i+1}</span><span class="name"><span class="player">${esc(p.name)}</span></span><strong class="num">${esc(p.score)}</strong></li>`).join('')}</ol>`).join('');
+}
 async function fillBoard(which) {
+  if(which==='hall'){const c=$('#board-content');if(c)c.innerHTML=hallHtml();return;}
   const generation=++boardGeneration;
   const ok=await board.ready;
   if(generation!==boardGeneration||overlay!=='board')return;
@@ -595,21 +607,8 @@ async function fillBoard(which) {
   const rows=board.rows(which),list=await boardList(rows,50,false);
   if(generation!==boardGeneration||overlay!=='board')return;
   const rank=rows.find(r=>r.you)?.rank;
-  const raffle=which==='month'?raffleHtml():'';
   const note=which==='casual'?t('casualNote'):which==='all'?t('allNote'):which==='hall'?t('hallNote'):'';
-  content.innerHTML=(note?`<p class="board-note">${esc(note)}</p>`:'')+(list||`<p class="board-note">${esc(t('boardEmpty'))}</p>`)+(rank?`<p class="board-rank">${icon('trophy')}${esc(t(which==='all'?'rankAllTime':which==='casual'?'casualRank':which==='hall'?'hallRank':'yourRank',{rank:number.format(rank)}))}</p>`:'')+raffle;
-}
-function raffleHtml() {
-  const list=board.raffle();
-  // O botão de sortear só aparece com ?sorteio no endereço (para quem faz a apuração)
-  const draw=list.length&&new URLSearchParams(location.search).has('sorteio')?`<div class="dialog-actions">${button('raffleDraw','raffle-draw','primary','trophy')}</div><p class="board-rank" id="raffle-result" role="status"></p>`:'';
-  return `<h3>${esc(t('raffleTitle'))}</h3><p class="board-note">${esc(t('raffleNote'))}</p>`+(list.length?`<ol class="board-list">${list.map(r=>`<li class="board-row${r.you?' you':''}"><span class="name"><span class="player">${esc(r.name||t('someone'))}${r.you?` <em>${esc(t('you'))}</em>`:''}</span></span><strong class="num">${esc(t('raffleTickets',{count:number.format(r.tickets)}))}</strong></li>`).join('')}</ol>`:`<p class="board-note">${esc(t('raffleEmpty'))}</p>`)+draw;
-}
-function drawRaffle() {
-  const list=board.raffle(),total=list.reduce((n,r)=>n+r.tickets,0);if(!total)return;
-  let pick=crypto.getRandomValues(new Uint32Array(1))[0]%total;
-  const winner=list.find(r=>(pick-=r.tickets)<0);
-  const node=$('#raffle-result');if(node)node.textContent=t('raffleWinner',{name:winner.name||winner.id});
+  content.innerHTML=(note?`<p class="board-note">${esc(note)}</p>`:'')+(list||`<p class="board-note">${esc(t('boardEmpty'))}</p>`)+(rank?`<p class="board-rank">${icon('trophy')}${esc(t(which==='all'?'rankAllTime':which==='casual'?'casualRank':which==='hall'?'hallRank':'yourRank',{rank:number.format(rank)}))}</p>`:'');
 }
 let sideGeneration=0;
 async function loadSideBoard() {
@@ -617,7 +616,7 @@ async function loadSideBoard() {
   if(!await board.ready||!board.loaded){panel.hidden=true;return;}
   const list=await boardList(board.rows(official?league():'casual'),5,true);
   if(generation!==sideGeneration||!active())return;
-  panel.innerHTML=list?`<h3>${esc(t(official?(league()==='hall'?'tabHall':'tabComp'):'tabCasual'))} · ${esc(t('month'))}</h3>${list}`:'';panel.hidden=!list;
+  panel.innerHTML=list?`<h3>${esc(t(official?'tabComp':'tabCasual'))} · ${esc(t('month'))}</h3>${list}`:'';panel.hidden=!list;
 }
 async function share() {
   if(shareBusy)return;shareBusy=true;
@@ -660,7 +659,7 @@ function click(event) {
   switch(target.dataset.action) {
     case 'train':start('train');break;
     case 'official':showOfficialIntro();break;
-    case 'raffle-draw':drawRaffle();break;
+    case 'news-next':{const tr=$('#news-track');if(tr)tr.scrollBy({left:tr.firstElementChild.offsetWidth+12,behavior:settings.reduced?'auto':'smooth'});break;}
     case 'news-ok':try{write('xl_news',NEWS_VERSION);}catch{}closeOverlay();break;
     case 'news':showNews();break;
     case 'official-start':if(hasRead())beginOfficial();else showReading(false);break;

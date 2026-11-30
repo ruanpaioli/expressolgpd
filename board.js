@@ -2,7 +2,7 @@
 // A pessoa se identifica uma vez com nome e e-mail corporativo (fica salvo no navegador).
 import {API_URL,EMAIL_DOMAIN} from './config.js';
 import {read,write} from './storage.js';
-import {levelOf,inHall} from './champions.js';
+import {levelOf,isBoss} from './champions.js';
 export const OFFICIAL_PER_MONTH = 3;
 const monthKey=()=>{
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(new Date());
@@ -49,24 +49,17 @@ export class Board {
   officialUsed() { const left=this.officialLeft();return left==null?0:OFFICIAL_PER_MONTH-left; }
   rows(period='month') {
     const month=monthKey();
-    // Competição e Hall da Fama usam os mesmos campos; a pessoa cai em um ou no outro pelo e-mail
-    const docs=period==='month'?this.docs.filter(d=>!inHall(d.id)):period==='hall'?this.docs.filter(d=>inHall(d.id)):this.docs;
-    const league=period==='month'||period==='hall';
-    const list=docs.map(d=>league
-      ?(d.oMonth===month&&d.oMonthPts!=null?{id:d.id,pts:d.oMonthPts||0,tb:d.oMonthTb||0,distance:d.oMonthBest||0,right:d.oMonthRight||0,champ:levelOf(d.id)>0}:null)
+    const league=period==='month';
+    const list=this.docs.map(d=>league
+      ?(d.oMonth===month&&d.oMonthPts!=null?{id:d.id,pts:d.oMonthPts||0,tb:d.oMonthTb||0,distance:d.oMonthBest||0,right:d.oMonthRight||0,champ:levelOf(d.id)>0,boss:isBoss(d.id),photo:d.photo||''}:null)
       :period==='casual'
-      ?(d.cMonth===month?{id:d.id,distance:d.cMonthBest||0,right:d.cMonthRight||0}:null)
-      :{id:d.id,distance:d.oBest||0,right:d.oBestRight||0}).filter(r=>r&&(r.distance>0||r.pts>0));
+      ?(d.cMonth===month?{id:d.id,distance:d.cMonthBest||0,right:d.cMonthRight||0,photo:d.photo||''}:null)
+      :{id:d.id,distance:d.oBest||0,right:d.oBestRight||0,photo:d.photo||''}).filter(r=>r&&(r.distance>0||r.pts>0));
     if(league)list.sort((a,b)=>b.pts-a.pts||b.tb-a.tb||b.distance-a.distance||a.id.localeCompare(b.id));
     else list.sort((a,b)=>b.distance-a.distance||b.right-a.right||a.id.localeCompare(b.id));
-    return list.map((r,i)=>({...r,rank:i+1,you:r.id===this.uid}));
-  }
-  // Sorteio: quem completou as 3 partidas do mês. Cupons = 1 + acertos do texto do mês (melhor partida).
-  raffle() {
-    const month=monthKey();
-    return this.docs.filter(d=>!inHall(d.id)&&d.oMonth===month&&(d.oDone||0)>=OFFICIAL_PER_MONTH)
-      .map(d=>({id:d.id,name:d.name||'',tickets:1+(d.oText||0),you:d.id===this.uid}))
-      .sort((a,b)=>b.tickets-a.tickets||a.name.localeCompare(b.name));
+    // A chefona fica na posição dela, com coroa e sem número; quem está acima dela "derrotou a chefona"
+    const bossAt=list.findIndex(r=>r.boss);let n=0;
+    return list.map((r,i)=>({...r,rank:r.boss?null:++n,beat:!r.boss&&bossAt>=0&&i<bossAt,you:r.id===this.uid}));
   }
   rankOf(period='month') { return this.rows(period).find(r=>r.you)?.rank??null; }
   async names(ids) { const out={};for(const id of ids)out[id]=this.docs.find(d=>d.id===id)?.name||'';return out; }
@@ -81,13 +74,13 @@ export class Board {
     this.queue=this.queue.catch(()=>null).then(async()=>{
       if(!this.uid||!API_URL)throw Object.assign(Error('unavailable'),{code:'unavailable'});
       await this.refresh();
-      const prev=(({id,name,...rest})=>rest)(this.mine()||{});
+      const prev=(({id,name,photo,...rest})=>rest)(this.mine()||{});
       const next=build(prev,monthKey());
       if(!next)return null;
       const data={...prev,...next,updated:new Date().toISOString()};
       await this.post({id:this.uid,name:this.profile.name,data});
       const i=this.docs.findIndex(d=>d.id===this.uid);
-      const doc={id:this.uid,name:this.profile.name,...data};
+      const doc={id:this.uid,name:this.profile.name,...data,photo:this.mine()?.photo||""};
       if(i>=0)this.docs[i]=doc;else this.docs.push(doc);
       this.events.dispatchEvent(new Event('change'));
       return next;
