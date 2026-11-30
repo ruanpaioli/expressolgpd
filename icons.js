@@ -23,7 +23,7 @@ const paths = {
   incidentes:'<path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.1"/>',
   anpd:'<path d="M3 21h18M5 18V10m5 8v-8m4 8v-8m5 8V10M2 8l10-5 10 5Z"/>',
   diaadia:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12h18"/>',
-  novembroazul:'<path d="M12 11c-2-2-5-2-6 0-1 2-3 3-5 2 1 4 6 5 9 2l2-2 2 2c3 3 8 2 9-2-2 1-4 0-5-2-1-2-4-2-6 0Z" fill="currentColor" stroke-width="1.5"/>',
+  dezembrovermelho:'<path d="M12 3c-2.5 0-4 2-4 4.5 0 3 2 6 4 8.5 2-2.5 4-5.5 4-8.5C16 5 14.5 3 12 3Z"/><path d="M9.5 12.5 5 21M14.5 12.5 19 21"/>',
   // Interface
   sound:'<path d="m3 9 4 0 5-5v16l-5-5H3ZM16 8q5 4 0 8M19 4q9 8 0 16"/>',
   mute:'<path d="m3 9 4 0 5-5v16l-5-5H3ZM17 8l6 8m0-8-6 8"/>',
@@ -36,7 +36,7 @@ const paths = {
 };
 // Cores da marca DPOnet e tons de apoio
 export const COLORS = {life:'#243155',skip:'#0763a0',time:'#b8860b',coal:'#8a5a3c',route:'#0763a0',express:'#ba2980',shield:'#0763a0',turbo:'#5b8a1e',both:'#7a4fa0',double:'#243155',clover:'#ba2980',
-  conceitos:'#0763a0',direitos:'#ba2980',bases:'#7a4fa0',seguranca:'#243155',golpes:'#c2571a',incidentes:'#b3261e',anpd:'#4a5a78',diaadia:'#5b8a1e',novembroazul:'#0763a0'};
+  conceitos:'#0763a0',direitos:'#ba2980',bases:'#7a4fa0',seguranca:'#243155',golpes:'#c2571a',incidentes:'#b3261e',anpd:'#4a5a78',diaadia:'#5b8a1e',dezembrovermelho:'#b3261e'};
 export function icon(id,cls='') {
   const drawing=id==='life'&&cls.includes('lost')?'<rect x="2" y="4" width="20" height="12" rx="3"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>':paths[id]||paths.conceitos;
   return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg>`;

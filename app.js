@@ -42,7 +42,7 @@ const S={
   howMonthly:'Antes da Competição, leia o texto do mês. A cada 5 desvios (no 3º, 8º, 13º...) cai uma pergunta sobre ele, para todo mundo nas mesmas posições.',
   readTitle:'Texto do mês',readIntro:'Leitura obrigatória antes da Competição. Leia com atenção: a cada 5 desvios cai uma pergunta sobre este texto, e quem leu se dá melhor.',readScroll:'Role o texto até o fim para continuar',readWait:'Continue lendo… libera em {s} s',readDone:'Li o texto, ver as regras',readDoneHome:'Li o texto',readAgain:'Já li, ver as regras',reread:'Reler o texto do mês',homeRead:'Texto do mês',homeReadHint:'{title} · leitura obrigatória antes da Competição',homeReadDone:'{title} · lido',monthlyChip:'Do texto do mês',fromText:'Do texto do mês: {title}',
   howExpert:'A partir de 10 km começa a Zona de pegadinhas: as perguntas ficam bem mais difíceis e valem mais metros.',expertToast:'10 km: começou a Zona de pegadinhas! Leia com muita atenção.',expertChip:'Pegadinha',
-  howBonus:'A cada 5 desvios vem uma pergunta bônus do Novembro Azul, num cartão azul. Acertou: +500 m. Errou: nada acontece. Ela aparece nas mesmas posições para todo mundo.',
+  howBonus:'A cada 5 desvios vem uma pergunta bônus do Dezembro Vermelho, num cartão vermelho. Acertou: +500 m. Errou: nada acontece. Ela aparece nas mesmas posições para todo mundo.',
   bonusChip:'Pergunta bônus',bonusRule:'Acertou: +{meters} · Errou: sem penalidade',bonusRight:'Bônus garantido!',bonusMiss:'Não foi dessa vez',bonusTimeout:'O tempo do bônus acabou',bonusStat:'Bônus',
   howOfficial:'Na Competição não dá para pausar, e sair da aba durante uma afirmação conta como tempo esgotado.',
   prize:'Voucher de R$ 200 no Flash',
@@ -62,8 +62,8 @@ const S={
   officialFailed:'Não foi possível iniciar a Competição. Tente de novo.',
   keys:'← / A / 1 Verdadeiro · → / D / 2 Falso · Espaço / S Pular · Esc / P Pausar',
   keyLeft:'←',keyRight:'→',keySkip:'Espaço',fromEdition:'Da edição de {month}',
-  editions:{out:'outubro',nov:'novembro'},
-  topics:{conceitos:'Conceitos',direitos:'Direitos do titular',bases:'Bases legais',seguranca:'Segurança',golpes:'Golpes e phishing',incidentes:'Incidentes',anpd:'ANPD e sanções',diaadia:'No dia a dia',novembroazul:'Novembro Azul'},
+  editions:{out:'outubro',nov:'novembro',dez:'dezembro'},
+  topics:{conceitos:'Conceitos',direitos:'Direitos do titular',bases:'Bases legais',seguranca:'Segurança',golpes:'Golpes e phishing',incidentes:'Incidentes',anpd:'ANPD e sanções',diaadia:'No dia a dia',dezembrovermelho:'Dezembro Vermelho'},
   perks:{
     life:{name:'Backup',effect:'Mais um vagão, mais uma vida'},
     skip:{name:'Atalho',effect:'Um pulo guardado para quando precisar'},
@@ -311,7 +311,7 @@ function renderRun() {
   if(view!=='verdict')world.setRing(innerHeight*(innerHeight<=500?.48:.448));
   if(view==='fact') {
     const meta=fact.bonus
-      ?`<div class="fact-meta"><span class="topic-chip bonus-chip">${icon('novembroazul')}${esc(t('bonusChip'))} · ${esc(t(`topics.${fact.topic}`))}</span><span class="bonus-rule">${esc(t('bonusRule',{meters:meters(BONUS_METERS)}))}</span></div>`
+      ?`<div class="fact-meta"><span class="topic-chip bonus-chip">${icon('dezembrovermelho')}${esc(t('bonusChip'))} · ${esc(t(`topics.${fact.topic}`))}</span><span class="bonus-rule">${esc(t('bonusRule',{meters:meters(BONUS_METERS)}))}</span></div>`
       :fact.monthly?`<div class="fact-meta"><span class="topic-chip monthly-chip">${icon('newsletter')}${esc(t('monthlyChip'))} · ${esc(MONTH_TEXT.title)}</span></div>`
       :`<div class="fact-meta"><span class="topic-chip" style="color:${COLORS[fact.topic]}">${icon(fact.topic)}${esc(t(`topics.${fact.topic}`))}</span>${fact.difficulty>3?`<span class="expert-chip">${icon('incidentes')}${esc(t('expertChip'))}</span>`:`<span class="level" aria-label="Nível ${fact.difficulty} de 3">${'<i></i>'.repeat(fact.difficulty)}${'<i class="off"></i>'.repeat(3-fact.difficulty)}</span>`}</div>`;
     stage.innerHTML=`<section class="fact-card${fact.bonus?' is-bonus':''}${fact.difficulty>3?' is-expert':''}" aria-labelledby="fact-text">${meta}<h2 id="fact-text">${esc(fact.text)}</h2>${state.route?`<small>${esc(t('routeActive',{topic:t(`topics.${state.route.topic}`),count:state.route.remaining}))}</small>`:''}</section>

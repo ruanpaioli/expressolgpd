@@ -4,7 +4,7 @@ export const TOPICS = ['conceitos','direitos','bases','seguranca','golpes','inci
 // a cada BONUS_EVERY desvios (5º, 10º, 15º...). Acerto vale BONUS_METERS fixos, sem multiplicadores;
 // erro ou tempo esgotado não custa vagão nem quebra a sequência. Usam um sorteio próprio ('bonus'),
 // então não mudam a ordem das perguntas normais.
-export const BONUS_TOPICS = ['novembroazul'];
+export const BONUS_TOPICS = ['dezembrovermelho'];
 export const BONUS_EVERY = 5;
 export const BONUS_METERS = 500;
 const isBonus = f => !!f.bonus;

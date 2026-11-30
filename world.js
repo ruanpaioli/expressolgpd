@@ -2,6 +2,10 @@ import {fnv1a,mulberry32} from './engine.js';
 
 // Track geometry: a fork every SPACING logical units, branches 109 units off centre
 const SPACING=1400,BRANCH=109,CH=600,TAU=Math.PI*2,BUDGET=3,SHADOW=.21;
+// Decoração de Natal (dezembro): enfeites nas árvores, luzes nas casas, neve caindo e trem enfeitado. false desliga.
+const XMAS=true,XC=['#d7263d','#f2c14e','#3f88c5','#ffffff','#ba2980'];
+function baubles(c,X,Y,r,seed,n=4){for(let i=0;i<n;i++){const a=seed*7+i*2.4,d=r*(.35+((seed*13+i*5)%10)/22);c.fillStyle=XC[(Math.floor(seed*10)+i)%XC.length];c.beginPath();c.arc(X+Math.cos(a)*d,Y+Math.sin(a)*d,Math.max(1.3,r*.13),0,TAU);c.fill();}}
+function wreath(c,X,Y,r){c.strokeStyle='#2f6b3a';c.lineWidth=r*.55;c.beginPath();c.arc(X,Y,r,0,TAU);c.stroke();for(let i=0;i<6;i++){const a=i*TAU/6;c.fillStyle='#d7263d';c.beginPath();c.arc(X+Math.cos(a)*r,Y+Math.sin(a)*r,r*.16,0,TAU);c.fill();}c.fillStyle='#d7263d';c.beginPath();c.moveTo(X,Y+r);c.lineTo(X-r*.6,Y+r*1.5);c.lineTo(X-r*.5,Y+r*.7);c.lineTo(X+r*.5,Y+r*.7);c.lineTo(X+r*.6,Y+r*1.5);c.closePath();c.fill();}
 const smooth=t=>t*t*(3-2*t);
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const rgb=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));
@@ -81,6 +85,7 @@ const PAINT={
     c.fillStyle=a;c.beginPath();c.arc(X,Y,r,0,TAU);c.fill();
     c.fillStyle=b;c.beginPath();c.arc(X-r*.16,Y-r*.18,r*.78,0,TAU);c.fill();
     c.fillStyle=d;c.beginPath();c.arc(X-r*.36,Y-r*.4,r*.3,0,TAU);c.fill();
+    if(XMAS)baubles(c,X,Y,r,(X*.37+Y*.61)%1,3);
   },
   bush(c,X,Y,p){
     const r=p.r,[a,b]=p.pal;
@@ -92,6 +97,7 @@ const PAINT={
     star(c,X-p.r*.1,Y-p.r*.14,p.r*.68,p.r*.4,9,p.rot+.3,p.pal[1]);
     if(p.snow){c.fillStyle='#e8f1ed';c.beginPath();c.ellipse(X-p.r*.22,Y-p.r*.26,p.r*.42,p.r*.32,-.6,0,TAU);c.fill();c.fillStyle='#ffffff';c.beginPath();c.arc(X-p.r*.3,Y-p.r*.34,p.r*.16,0,TAU);c.fill();}
     else{c.fillStyle=p.pal[2];c.beginPath();c.arc(X-p.r*.18,Y-p.r*.22,p.r*.18,0,TAU);c.fill();}
+    if(XMAS){baubles(c,X,Y,p.r,p.rot%1,5);star(c,X-p.r*.1,Y-p.r*.14,p.r*.22,p.r*.1,5,0,'#f2c14e');}
   },
   palm(c,X,Y,p){
     const r=p.r;c.save();c.translate(X,Y);c.rotate(p.rot);
@@ -146,6 +152,12 @@ const PAINT={
     const win=p.window;
     rounded(c,X-w*.36,Y+hw*.22,w*.2,hw*.4,1.5,win);rounded(c,X+w*.16,Y+hw*.22,w*.2,hw*.4,1.5,win);
     rounded(c,X-w*.07,Y+hw*.18,w*.14,hw*.6,1.5,p.night?'#5a4a3c':'#9b7650');
+    if(XMAS){
+      // Pisca-pisca na beira do telhado e guirlanda na porta
+      c.strokeStyle='#2f3a2f';c.lineWidth=.8;c.beginPath();c.moveTo(X-w/2-3,Y-1);c.lineTo(X+w/2+3,Y-1);c.stroke();
+      for(let i=0,n=Math.round(w/5);i<=n;i++){c.fillStyle=XC[i%4];c.beginPath();c.arc(X-w/2-3+(w+6)*i/n,Y-.5,1.5,0,TAU);c.fill();}
+      wreath(c,X,Y+hw*.32,w*.05);
+    }
   },
   windmill(c,X,Y,p){
     c.fillStyle='#efe3cc';c.beginPath();c.arc(X,Y,9,0,TAU);c.fill();c.strokeStyle='#c9b993';c.lineWidth=1.5;c.stroke();
@@ -308,6 +320,7 @@ export class World {
     if(this.effect)this.signals();
     this.drawTrain(dt);
     this.drawParticles(dt);
+    if(XMAS&&!this.reduced)this.snowfall();
     if(this.flash>0){this.flash=Math.max(0,this.flash-dt);c.fillStyle=`rgba(186,41,128,${this.flash*.28})`;c.fillRect(0,0,this.w,this.h);}
     // Broad, translucent cloud shadows without costly filters
     const day=1-this.nightAt(this.camera+this.anchor-this.h/2);
@@ -693,6 +706,7 @@ export class World {
       rounded(c,X+28,Y-48,66,96,4,night?'#5b5852':'#cdb48a');rounded(c,X+28,Y-48,66,5,2,night?'#6e6a62':'#e2cfa8');
       PAINT.house(c,X+128,Y-6,{w:52,roof:'#0763a0',cap:mix('#0763a0','#ffffff',.16),ridge:'#243155',wall:night?'#8a8270':'#fff0d0',window:night?'#ffd978':'#79b8bc',night,chimney:true});
       c.fillStyle='#243155';c.fillRect(X+59,Y-74,3,24);rounded(c,X+38,Y-86,44,18,3,'#ffffff');
+      if(XMAS){PAINT.pine(c,X+176,Y+30,{r:20,rot:.4,pal:['#2f5d4a','#3f7559','#5c9163']});wreath(c,X+128,Y+6,4);}
       const sign=Y-77;if(sign>0&&sign<this.h)this.stationMarker={x:(X+60)*this.scale,y:sign*this.scale};
     }
   }
@@ -764,6 +778,20 @@ export class World {
       c.restore();
       c.fillStyle='#80b92b';c.beginPath();c.arc(0,17,2.6,0,7);c.fill();
       rounded(c,-6,-31,12,3,1,'#fff6c8');rounded(c,-15,24,30,4,2,'#1a2440');
+      if(XMAS) {
+        // Guirlanda na frente e pisca-pisca nas laterais da locomotiva
+        wreath(c,0,-22,4.2);
+        const on=Math.floor(this.time*3)%2;
+        for(let k=0;k<6;k++)for(const x of [-15,15]){c.fillStyle=XC[(k+on+(x>0?1:0))%4];c.beginPath();c.arc(x,-22+k*9,1.8,0,TAU);c.fill();}
+      }
+    } else if(XMAS) {
+      // Vagões viram presentes: papel colorido, fita e laço
+      const paper=['#d7263d','#2f6b3a','#0763a0'][((i%3)+3)%3],ribbon=paper==='#d7263d'?'#f2c14e':'#d7263d';
+      rounded(c,-14,-25,28,50,7,paper);c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=1.5;c.stroke();
+      c.fillStyle='rgba(255,255,255,.22)';for(const y of [-18,-6,6,18])for(const x of [-8,8]){c.beginPath();c.arc(x,y,1.6,0,TAU);c.fill();}
+      c.fillStyle=ribbon;c.fillRect(-3,-25,6,50);c.fillRect(-14,-3,28,6);
+      c.beginPath();c.ellipse(-5,0,5,3,-.5,0,TAU);c.ellipse(5,0,5,3,.5,0,TAU);c.fill();
+      c.fillStyle=mix(ribbon,'#000000',.2);c.beginPath();c.arc(0,0,2.4,0,TAU);c.fill();
     } else {
       const stripe=['#80b92b','#ba2980','#0763a0'][((i%3)+3)%3];
       rounded(c,-14,-25,28,50,7,'#ffffff');c.strokeStyle='#c8d2e2';c.lineWidth=1.5;c.stroke();
@@ -810,6 +838,12 @@ export class World {
     }
     for(const s of this.smoke){s.age+=dt;c.globalAlpha=Math.max(0,.45-s.age*.3);c.fillStyle='#f4f8ff';c.beginPath();c.arc(s.x+s.age*15,s.y-s.age*25,4+s.age*10,0,7);c.fill();}
     c.globalAlpha=1;this.smoke=this.smoke.filter(s=>s.age<1.5);
+  }
+  snowfall() {
+    // Neve leve caindo sobre o mapa (posições derivadas do tempo, sem estado)
+    const c=this.c;c.fillStyle='rgba(255,255,255,.85)';c.beginPath();
+    for(let i=0;i<70;i++){const sp=22+(i*37%40),x=((i*97.3)%1+Math.sin(this.time*.6+i)*.012)*this.w,y=((i*53.7%this.h)+this.time*sp)%(this.h+20)-10;circle(c,(x+this.w)%this.w,y,1+(i%3)*.6);}
+    c.fill();
   }
   drawParticles(dt) {
     const c=this.c;
