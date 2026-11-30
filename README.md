@@ -19,4 +19,6 @@ Os dados ficam na aba `scores` da planilha (e-mail, nome e resultados). Para apu
 
 ## Rotina mensal
 - `facts.js`: trocar `MONTH_TEXT` (texto do mês, com `author`), `MONTHLY` (perguntas do texto) e `BONUS` (campanha do mês).
+- `champions.js`: depois da apuração, some 1 vitória ao campeão (nível de desafio) e atualize o Hall da Fama. Os e-mails ficam como código: gere com `xlCode("email")` no Console do navegador (F12).
+- Sorteio: abra o jogo com `?sorteio` no fim do endereço, vá em Ranking > Competição e clique em **Sortear agora**.
 - `config.js`: `EMAIL_DOMAIN` limita o ranking a e-mails `@dponet.com.br`.

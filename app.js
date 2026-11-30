@@ -1,4 +1,5 @@
-import {createRun,selectFact,transition,BONUS_METERS,BONUS_EVERY,EXPERT_METERS} from './engine.js';
+import {createRun,selectFact,transition,fnv1a,officialScore,OFFICIAL_LENGTH,BONUS_METERS,BONUS_EVERY,EXPERT_METERS} from './engine.js';
+import {levelOf,inHall} from './champions.js';
 import {read,write,forget} from './storage.js';
 import {World} from './world.js';
 import {Sound} from './audio.js';
@@ -37,26 +38,29 @@ const S={
   howWrong:'Cada erro custa um vagão. Você começa com 3.',
   howCrash:'Sem vagões, a locomotiva segue sozinha, e o próximo erro encerra a partida.',
   howPerks:'São 11 bônus, e alguns são raros, como Backup, Escudo, Cafezinho e Mapeamento de dados.',
-  howScore:'A pontuação é a distância. Afirmações difíceis e sequências longas levam mais longe.',
-  howBoard:'Na Competição, cada pessoa tem 3 partidas por mês e vale a melhor. O Casual é ilimitado e tem um ranking à parte, sem prêmio.',
+  howScore:'No Casual, a pontuação é a distância. Na Competição, cada partida tem 30 afirmações e vale o número de acertos (normais + bônus).',
+  howBoard:'Na Competição, cada pessoa tem 3 partidas de 30 afirmações por mês e vale a melhor. Quem completa as 3 concorre ao sorteio. O Casual é ilimitado e tem um ranking à parte, sem prêmio.',
   howMonthly:'Antes da Competição, leia o texto do mês. A cada 5 desvios (no 3º, 8º, 13º...) cai uma pergunta sobre ele, para todo mundo nas mesmas posições.',
   readTitle:'Texto do mês',readIntro:'Leitura obrigatória antes da Competição. Leia com atenção: a cada 5 desvios cai uma pergunta sobre este texto, e quem leu se dá melhor.',readScroll:'Role o texto até o fim para continuar',readWait:'Continue lendo… libera em {s} s',readDone:'Li o texto, ver as regras',readDoneHome:'Li o texto',readAgain:'Já li, ver as regras',reread:'Reler o texto do mês',homeRead:'Texto do mês',homeReadHint:'{title} · leitura obrigatória antes da Competição',homeReadDone:'{title} · lido',monthlyChip:'Do texto do mês',fromText:'Do texto do mês: {title}',
   howExpert:'A partir de 10 km começa a Zona de pegadinhas: as perguntas ficam bem mais difíceis e valem mais metros.',expertToast:'10 km: começou a Zona de pegadinhas! Leia com muita atenção.',expertChip:'Pegadinha',
   howBonus:'A cada 5 desvios vem uma pergunta bônus do Dezembro Vermelho, num cartão vermelho. Acertou: +500 m. Errou: nada acontece. Ela aparece nas mesmas posições para todo mundo.',
   bonusChip:'Pergunta bônus',bonusRule:'Acertou: +{meters} · Errou: sem penalidade',bonusRight:'Bônus garantido!',bonusMiss:'Não foi dessa vez',bonusTimeout:'O tempo do bônus acabou',bonusStat:'Bônus',
   howOfficial:'Na Competição não dá para pausar, e sair da aba durante uma afirmação conta como tempo esgotado.',
-  prize:'Voucher de R$ 200 no Flash',
-  prizeRule:'Para quem fizer a maior distância na Competição do mês.',
+  prize:'R$ 100 + R$ 100 no Flash',
+  prizeRule:'R$ 100 para quem mais acertar na Competição e R$ 100 sorteados entre quem completar as 3 partidas do mês.',
+  champLevel:['','Nível de desafio 1 (campeão): você tem 12 s por afirmação.','Nível de desafio 2 (bicampeão): 12 s por afirmação e 2 vagões.'],
+  champBadge:'Campeão',rowPts:'{count} acertos',rowDist:'{d}',
+  newsBtn:'Novidades 🎄',tabHall:'Hall da Fama',hallNote:'Liga dos 3 primeiros de novembro: jogam entre si, com as mesmas regras da Competição. Vale reconhecimento e destaque na newsletter.',hallPrize:'Hall da Fama',hallPrizeRule:'Você está no Hall da Fama: disputa com os outros campeões, em ranking próprio. Vale reconhecimento e destaque na newsletter.',hallRank:'{rank}º lugar no Hall da Fama',raffleTitle:'Sorteio do mês',raffleNote:'Concorre quem completou as 3 partidas de Competição. Cada pessoa tem 1 cupom + 1 por acerto do texto do mês (melhor partida).',raffleEmpty:'Ninguém completou as 3 partidas ainda.',raffleTickets:'{count} cupons',raffleDraw:'Sortear agora',raffleWinner:'Sorteado(a): {name}',
   official:'Competição',officialLeft:'{count} de {total} partidas disponíveis neste mês',officialNone:'Você já usou suas 3 partidas de Competição deste mês',
   officialLoading:'Verificando suas partidas de Competição',officialUnavailable:'Identifique-se para jogar a Competição. O Casual está liberado.',
   train:'Casual',trainHint:'Partidas ilimitadas, com ranking à parte e sem prêmio',trainAgain:'Jogar Casual',
   officialIntro:'Competição: partida {n} de {total}',
-  officialRules:['Leia o texto do mês com atenção: a cada 5 desvios (no 3º, 8º, 13º...) cai uma pergunta sobre ele. Quem lê se dá melhor no jogo.','A tentativa é contada assim que a partida começa, mesmo que você feche o jogo no meio.','Não dá para pausar.','Se você sair da aba ou trocar de janela durante uma afirmação, ela conta como tempo esgotado.','Vale a sua melhor distância entre as 3 partidas do mês. No empate, ganha quem acertou mais.','Quer treinar antes? O modo Casual é ilimitado.'],
+  officialRules:['Leia o texto do mês com atenção: a cada 5 desvios (no 3º, 8º, 13º...) cai uma pergunta sobre ele. Quem lê se dá melhor no jogo.','A tentativa é contada assim que a partida começa, mesmo que você feche o jogo no meio.','Não dá para pausar.','Se você sair da aba ou trocar de janela durante uma afirmação, ela conta como tempo esgotado.','Cada partida tem 30 afirmações, as mesmas para todo mundo. Vale a partida com mais acertos (normais + bônus). No empate, ganha quem acertou mais do texto do mês e do bônus, depois a maior distância.','Completou as 3 partidas? Você concorre ao sorteio de R$ 100. Cada acerto do texto do mês vale um cupom a mais.','Quer treinar antes? O modo Casual é ilimitado.'],
   officialStart:'Começar a partida',nextOfficial:'Competição · {count} {word}',notNow:'Agora não',
   officialBadge:'Competição',trainBadge:'Casual',
   officialOver:'Competição: partida {n} de {total}',trainOver:'Partida Casual: vale só para o ranking Casual, sem prêmio.',
   casualRank:'{rank}º lugar no ranking Casual do mês',tabComp:'Competição',tabCasual:'Casual',tabAll:'Geral',
-  homeBoard:'Ranking do mês',homeBoardEmpty:'Ninguém jogou a Competição ainda este mês. O primeiro lugar está livre!',homeCasualEmpty:'Ninguém jogou o Casual ainda este mês.',homeCompNote:'Vale o voucher de R$ 200 no Flash',homeCasualNote:'Partidas ilimitadas, sem prêmio',seeBoard:'Ver ranking completo',
+  homeBoard:'Ranking do mês',homeBoardEmpty:'Ninguém jogou a Competição ainda este mês. O primeiro lugar está livre!',homeCasualEmpty:'Ninguém jogou o Casual ainda este mês.',homeCompNote:'Mais acertos ganha R$ 100 · Sorteio de R$ 100',homeCasualNote:'Partidas ilimitadas, sem prêmio',seeBoard:'Ver ranking completo',
   casualNote:'Ranking Casual: partidas ilimitadas, sem prêmio.',allNote:'Melhor resultado de cada pessoa em todas as Competições.',
   leftTab:'Você saiu da aba: conta como tempo esgotado',
   officialFailed:'Não foi possível iniciar a Competição. Tente de novo.',
@@ -144,7 +148,7 @@ function mount() {
   board.events.addEventListener('change',()=>{
     if(overlay==='board')fillBoard(period);
     if(active())loadSideBoard();
-    if(view==='over'&&official&&overRank==null){const rank=board.rankOf('month');if(rank){overRank=rank;renderOver();}}
+    if(view==='over'&&official&&overRank==null){const rank=board.rankOf(league());if(rank){overRank=rank;renderOver();}}
     if(view==='start'&&!overlay)renderHome();
     else if(view==='start')fillHomeBoard();
   });
@@ -168,8 +172,8 @@ function prizeArt() {
     <g transform="translate(4 40) rotate(-8)"><rect x="0" y="0" width="22" height="20" rx="6" fill="#ffffff"/><path d="M4 5h3l3 9h8l2-6H8" fill="#ffe66d" stroke="#2b0a16" stroke-width="1.6" stroke-linejoin="round"/><circle cx="11" cy="17" r="1.6" fill="#2b0a16"/><circle cx="17" cy="17" r="1.6" fill="#2b0a16"/></g>
   </svg>`;
 }
-function prizeCard() {
-  return `<div class="prize-card"><div class="prize-text"><span class="prize-kicker">${icon('trophy')}Prêmio do mês</span><strong>${esc(t('prize'))}</strong><small>${esc(t('prizeRule'))}</small></div>${prizeArt()}</div>`;
+function prizeCard(hall=inHall(board.uid)) {
+  return `<div class="prize-card"><div class="prize-text"><span class="prize-kicker">${icon('trophy')}${hall?esc(t('tabHall')):'Prêmio do mês'}</span><strong>${esc(t(hall?'hallPrize':'prize'))}</strong><small>${esc(t(hall?'hallPrizeRule':'prizeRule'))}</small></div>${prizeArt()}</div>`;
 }
 function officialButton() {
   const left=board.officialLeft();
@@ -217,7 +221,7 @@ function showOfficialRules() {
   const left=board.officialLeft();
   if(!left){renderHome();return;}
   const n=OFFICIAL_PER_MONTH-left+1;
-  showOverlay('official',`<h2>${esc(t('officialIntro',{n,total:OFFICIAL_PER_MONTH}))}</h2>${prizeCard()}<ul class="rules-list">${S.officialRules.map(rule=>`<li>${esc(rule)}</li>`).join('')}</ul><p class="official-error" id="official-error" role="status"></p><div class="dialog-actions">${button('officialStart','official-start','primary','play')}${button('reread','reread','secondary','newsletter')}${button('notNow','close')}</div>`,t('official'));
+  showOverlay('official',`<h2>${esc(t('officialIntro',{n,total:OFFICIAL_PER_MONTH}))}</h2>${prizeCard()}${levelOf(board.uid)?`<p class="board-rank">${icon('trophy')}${esc(S.champLevel[levelOf(board.uid)])}</p>`:''}<ul class="rules-list">${S.officialRules.map(rule=>`<li>${esc(rule)}</li>`).join('')}</ul><p class="official-error" id="official-error" role="status"></p><div class="dialog-actions">${button('officialStart','official-start','primary','play')}${button('reread','reread','secondary','newsletter')}${button('notNow','close')}</div>`,t('official'));
 }
 async function beginOfficial() {
   if(officialStarting)return;officialStarting=true;
@@ -233,6 +237,7 @@ async function beginOfficial() {
     if(go)go.disabled=error?.code==='no_attempts'||error?.code==='invalid_argument';
   } finally { officialStarting=false; }
 }
+const monthKey=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(new Date());return `${p.find(x=>x.type==='year').value}-${p.find(x=>x.type==='month').value}`;};
 const monthName=()=>{const v=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'America/Sao_Paulo'}).format(new Date());return v.charAt(0).toUpperCase()+v.slice(1);};
 let homeGeneration=0,homeTab='month';
 async function fillHomeBoard() {
@@ -248,7 +253,7 @@ function renderHome() {
   view='start';app.dataset.screen=view;$('#home').hidden=false;$('#run-view').hidden=true;$('#over-view').hidden=true;
   $('#home').innerHTML=`<div class="home-top"><span class="brand-tag">DPOnta a Ponta · DPOnet</span><div class="home-tools"><button type="button" class="icon-button" data-action="sound" aria-label="${esc(t(settings.sound?'soundOn':'soundOff'))}" aria-pressed="${settings.sound}">${icon(settings.sound?'sound':'mute')}</button><button type="button" class="icon-button" data-action="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></div></div>
     <div class="home-grid"><div class="home-main"><div class="home-title">${logo()}<h1>${esc(t('descriptor'))}</h1><p class="pitch">${esc(t('pitch'))}</p></div>
-    ${prizeCard()}${officialButton()}<button type="button" class="secondary train-button" data-action="train">${icon('play')}<span><b>${esc(t('train'))}</b><small>${esc(t('trainHint'))}</small></span></button><button type="button" class="secondary read-button${hasRead()?' is-read':''}" data-action="read">${icon(hasRead()?'true':'newsletter')}<span><b>${esc(t('homeRead'))}</b><small>${esc(t(hasRead()?'homeReadDone':'homeReadHint',{title:MONTH_TEXT.title}))}</small></span></button><div class="home-links">${button('leaderboard','leaderboard','secondary','trophy')}${button('how','how','secondary','help')}</div>
+    ${prizeCard()}${officialButton()}<button type="button" class="secondary train-button" data-action="train">${icon('play')}<span><b>${esc(t('train'))}</b><small>${esc(t('trainHint'))}</small></span></button><button type="button" class="secondary read-button${hasRead()?' is-read':''}" data-action="read">${icon(hasRead()?'true':'newsletter')}<span><b>${esc(t('homeRead'))}</b><small>${esc(t(hasRead()?'homeReadDone':'homeReadHint',{title:MONTH_TEXT.title}))}</small></span></button><div class="home-links">${button('leaderboard','leaderboard','secondary','trophy')}${button('how','how','secondary','help')}${button('newsBtn','news','secondary','newsletter')}</div>
     ${best>0?`<div class="home-best">${icon('trophy')}<span>${esc(t('best'))}</span><strong class="num">${esc(meters(best))}</strong></div>`:''}</div>
     <footer class="home-credit">Expresso LGPD é um projeto da <b>equipe de Marketing</b> da DPOnet${MONTH_TEXT.author?` · Texto do mês por <b>${esc(MONTH_TEXT.author)}</b> (${esc(MONTH_TEXT.authorTeam.replace(/^setor de /,''))})`:''}</footer>
     <section class="home-board" id="home-board" aria-labelledby="home-board-title" ${settledBoard&&!board.db?'hidden':''}><h2 id="home-board-title">${icon('trophy')}${esc(t('homeBoard'))} <small>${esc(monthName())}</small></h2><div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${homeTab==='month'}" data-home-tab="month">${esc(t('tabComp'))}</button><button type="button" role="tab" aria-selected="${homeTab==='casual'}" data-home-tab="casual">${esc(t('tabCasual'))}</button></div><div id="home-board-list"><p class="board-note">${esc(t('boardLoading'))}</p></div><button type="button" class="secondary" data-action="home-leaderboard">${esc(t('seeBoard'))}</button></section></div>`;
@@ -259,9 +264,11 @@ function start(mode='train',seedOverride,number=0) {
   official=mode==='official';officialNumber=number;leftTab=false;
   sound.unlock();sound.play('start');closeOverlay();hideToast();
   app.querySelectorAll('.perk-flight').forEach(node=>{node.getAnimations().forEach(animation=>animation.cancel());node.remove();});
-  const seed=seedOverride??crypto.getRandomValues(new Uint32Array(1))[0];
-  state=createRun(seed,bank);quit=false;priorBest=best;station=0;overRank=null;overNote='';Object.assign(odometer,{node:null,text:'',places:null});
-  world.reset(seed);world.lives=3;
+  // Competição: mesma sequência para todos em cada partida do mês (semente = mês + número da partida)
+  const level=official?levelOf(board.uid):0;
+  const seed=seedOverride??(official?fnv1a(`${monthKey()}:${number}`):crypto.getRandomValues(new Uint32Array(1))[0]);
+  state=createRun(seed,bank,official?{limit:OFFICIAL_LENGTH,level}:{});quit=false;priorBest=best;station=0;overRank=null;overNote='';Object.assign(odometer,{node:null,text:'',places:null});
+  world.reset(seed);world.lives=state.lives;
   $('#home').hidden=true;$('#run-view').hidden=false;$('#over-view').hidden=true;$('#over-view').innerHTML='';$('#board-panel').hidden=true;
   nextFact();loadSideBoard();
 }
@@ -276,7 +283,7 @@ function hud() {
   const visible=state.lives>3?1:Math.min(state.lives,3);
   $('#hud').innerHTML=`<div class="hud-pill lives" role="img" aria-label="${esc(t('livesLabel',{count:state.lives}))}">${Array.from({length:visible},()=>icon('life')).join('')}${lost&&state.lives<3?icon('life','lost'):''}${state.lives>3?`<span class="num">×${number.format(state.lives)}</span>`:state.lives===0?`<span class="num">0</span>`:''}</div>
     ${state.forks?`<div class="hud-pill resource-pill" data-charge="skip" aria-label="${esc(t('forksLabel',{count:state.forks}))}">${icon('skip')}<span class="num">${number.format(state.forks)}</span></div>`:''}
-    <span class="hud-pill mode-pill ${official?'is-official':''}" title="${esc(t(official?'officialBadge':'trainBadge'))}">${icon(official?'trophy':'play')}<span class="mode-text">${esc(t(official?'officialBadge':'trainBadge'))}</span></span><div class="hud-spacer"></div><div class="hud-pill distance num" role="img" aria-label="${esc(t('distance'))}: ${esc(meters(state.distance))}"><span id="distance">${esc(odometer.text||meters(state.distance))}</span></div>${official?'':`<button type="button" class="hud-pill pause-button" data-action="pause" aria-label="${esc(t('pause'))}">${icon('pause')}</button>`}`;
+    <span class="hud-pill mode-pill ${official?'is-official':''}" title="${esc(t(official?'officialBadge':'trainBadge'))}">${icon(official?'trophy':'play')}<span class="mode-text">${esc(t(official?'officialBadge':'trainBadge'))}${official&&state.limit?` · ${Math.min(state.limit,state.forkCount+(view==='fact'?1:0))}/${state.limit}`:''}</span></span><div class="hud-spacer"></div><div class="hud-pill distance num" role="img" aria-label="${esc(t('distance'))}: ${esc(meters(state.distance))}"><span id="distance">${esc(odometer.text||meters(state.distance))}</span></div>${official?'':`<button type="button" class="hud-pill pause-button" data-action="pause" aria-label="${esc(t('pause'))}">${icon('pause')}</button>`}`;
   odometer.node=null;
   const charges=[['time',state.charges.time],['express',state.charges.express],['shield',state.charges.shield],['both',state.charges.both],['turbo',state.turbo],['clover',state.clover?1:0]];
   app.dataset.charges=String(charges.some(([,count])=>count>0)||!!state.route||!!state.routeOffer.length);
@@ -346,7 +353,7 @@ function answer(choice) {
   const event={t:'fact',id:fact.id,c:choice,ms:Math.round(elapsed)};
   emit(event);recent=[...recent.filter(id=>id!==fact.id),fact.id].slice(-60);write('xl_seen',recent);
   view='verdict';app.dataset.screen=view;verdictAge=0;saveBest();
-  if(official&&state.distance>0)board.record({distance:state.distance,right:state.rightCount,streak:state.bestStreak}).catch(()=>{});
+  if(official)board.record(officialRun()).catch(()=>{});
   const r=state.result,branch=(choice==='T'||(choice==='timeout'&&!fact.answer)||(choice==='skip'&&fact.answer))?-1:1;
   world.targetDistance=state.distance;
   if(state.over) {world.crash(branch,r);sound.play('crash');}
@@ -399,6 +406,10 @@ function saveBest(announce=true) {
   const km=Math.floor(state.distance/1000);
   if(km>station){const crossed=station*1000<EXPERT_METERS&&km*1000>=EXPERT_METERS;station=km;if(announce)toast(crossed?t('expertToast'):t('station',{name:STATIONS[(km-1)%STATIONS.length],count:number.format(km)}));}
 }
+const league=()=>inHall(board.uid)?'hall':'month';
+function officialRun(done=false) {
+  return {...officialScore(state),right:state.rightCount,streak:state.bestStreak,text:state.monthlyRight||0,done};
+}
 function finish() {
   closeOverlay();hideToast();view='over';app.dataset.screen=view;world.stage='over';
   $('#run-view').hidden=true;$('#over-view').hidden=false;saveBest(false);
@@ -409,10 +420,10 @@ function finish() {
       const rank=board.rankOf('casual');if(rank){overRank=rank;renderOver();}
     }).catch(()=>{});
   }
-  if(official&&state.distance>0&&!qaEnabled) {
-    board.record({distance:state.distance,right:state.rightCount,streak:state.bestStreak}).then(saved=>{
+  if(official&&!qaEnabled) {
+    board.record(officialRun(!quit)).then(saved=>{
       if(!saved||view!=='over')return;
-      const rank=board.rankOf('month');if(rank){overRank=rank;renderOver();}
+      const rank=board.rankOf(league());if(rank){overRank=rank;renderOver();}
     }).catch(error=>{
       if(view!=='over')return;
       overNote=error?.code==='invalid_argument'?t('boardReadOnly'):'';renderOver();
@@ -421,8 +432,8 @@ function finish() {
 }
 function renderOver() {
   const perks=state.perksTaken.length;
-  $('#over-view').innerHTML=`<section class="run-over"><div class="dialog"><div class="over-main"><h2>${esc(t(quit?'quitOver':'runOver'))}</h2><div class="run-distance num">${esc(meters(state.distance))}</div>
-    ${overRank!=null?`<p class="over-rank">${icon('trophy')}<span>${esc(t(official?'yourRank':'casualRank',{rank:number.format(overRank)}))}</span></p>`:''}
+  $('#over-view').innerHTML=`<section class="run-over"><div class="dialog"><div class="over-main"><h2>${esc(t(quit?'quitOver':'runOver'))}</h2><div class="run-distance num">${official?esc(t('rowPts',{count:number.format(officialScore(state).pts)})):esc(meters(state.distance))}</div>${official?`<p class="over-best">${esc(meters(state.distance))}</p>`:''}
+    ${overRank!=null?`<p class="over-rank">${icon('trophy')}<span>${esc(t(official?(league()==='hall'?'hallRank':'yourRank'):'casualRank',{rank:number.format(overRank)}))}</span></p>`:''}
     <p class="over-mode ${official?'is-official':''}">${esc(official?t('officialOver',{n:officialNumber,total:OFFICIAL_PER_MONTH}):t('trainOver'))}</p>
     ${overNote?`<p class="over-note">${esc(overNote)}</p>`:''}
     <div class="over-best">${esc(t('best'))} <strong class="num">${esc(meters(best))}</strong>${state.distance>priorBest&&state.distance>0?` ${icon('trophy')}`:''}</div>
@@ -520,6 +531,32 @@ function saveProfile() {
   const error=board.setProfile($('#pf-name').value,$('#pf-email').value);
   if(error){$('#pf-error').textContent=error;return;}
   closeOverlay();board.refresh();if(view==='start')renderHome();
+  maybeNews();
+}
+// Notas de atualização: aparecem uma vez por versão (NEWS_VERSION) ao abrir o jogo; dá para rever pelo botão "Novidades"
+const NEWS_VERSION='2026-12';
+function maybeNews() {
+  let seen='';try{seen=read('xl_news','');}catch{}
+  if(seen!==NEWS_VERSION&&!qaEnabled)showNews();
+}
+function showNews() {
+  const hall=inHall(board.uid),level=levelOf(board.uid);
+  const items=[
+    ['🎯','Partida com 30 afirmações','Cada partida da Competição agora tem 30 afirmações, as mesmas para todo mundo. Ter mais tempo livre não dá vantagem.'],
+    ['✅','Ganha quem acerta mais','O ranking passa a contar acertos (normais + bônus), não distância. Empate: mais acertos do texto do mês e do bônus, depois a maior distância.'],
+    ['💰','Dois prêmios de R$ 100 no Flash','R$ 100 para quem mais acertar e R$ 100 sorteados entre quem completar as 3 partidas do mês.'],
+    ['🎟️','Leu, ganhou cupom','No sorteio, cada pessoa tem 1 cupom + 1 por acerto do texto do mês. Ler o texto aumenta suas chances.'],
+    ['🏆','Hall da Fama','Os 3 primeiros de novembro (Rê, Leonardo Silveira e Henrique) agora disputam entre si, numa liga própria. Fica mais fácil chegar ao topo!'],
+    ['⏱️','Nível de desafio','Quem já venceu joga com 12 s por afirmação. Bicampeões, também com 2 vagões.'],
+    ['❤️','Bônus do Dezembro Vermelho','As perguntas bônus agora falam de prevenção ao HIV, à aids e a outras ISTs. Acertou: +500 m.']
+  ];
+  const you=hall?`<p class="news-you">🏆 Você está no <b>Hall da Fama</b>: disputa com os outros campeões, em ranking próprio.${level?' Como campeã(o), joga com 12 s por afirmação.':''}</p>`:'';
+  showOverlay('news',`<div class="news-hero" aria-hidden="true"><span class="news-flake f1">❄</span><span class="news-flake f2">❅</span><span class="news-flake f3">❆</span><span class="news-flake f4">❄</span><span class="news-ribbon">🎗️</span><span class="news-tree">🎄</span></div>
+    <p class="news-kicker">Novidades de dezembro</p><h2>Regras novas no Expresso LGPD</h2>
+    <p class="news-lead">Mudamos a Competição para ficar mais justa para todo mundo. Boas festas e bom jogo! 🎁</p>${you}
+    <ul class="news-list">${items.map(([e,title,text])=>`<li><span class="news-emoji" aria-hidden="true">${e}</span><span><b>${esc(title)}</b>${esc(text)}</span></li>`).join('')}</ul>
+    <p class="news-foot">🎗️ Dezembro Vermelho: prevenção, testagem e cuidado. Faça o teste, é rápido e gratuito no SUS.</p>
+    <div class="dialog-actions"><button type="button" class="primary" data-action="news-ok">${icon('play')}Entendi, bora jogar!</button></div>`,'Novidades de dezembro');
 }
 function showSettings() {
   showOverlay('settings',`<h2>${esc(t('settings'))}</h2><label class="setting-row" for="set-sound">${esc(t('sound'))}<input type="checkbox" id="set-sound" data-setting="sound" ${settings.sound?'checked':''}></label><label class="setting-row" for="set-reduced">${esc(t('reducedMotion'))}<input type="checkbox" id="set-reduced" data-setting="reduced" ${settings.reduced?'checked':''}></label><div class="dialog-actions"><button type="button" class="secondary" data-action="profile">Alterar nome e e-mail</button>${button('deleteData','delete-data','secondary danger')}</div>`,t('settings'));
@@ -529,8 +566,10 @@ function showHow() {
 }
 function boardRow(row,names,compact=false) {
   const name=names[row.id]||t('someone');
-  const right=compact?'':`<small>${esc(t('rowRight',{count:number.format(row.right||0)}))}</small>`;
-  return `<li class="board-row${row.you?' you':''}"><span class="rank num">${number.format(row.rank)}</span><span class="name"><span class="player">${esc(name)}${row.you?` <em>${esc(t('you'))}</em>`:''}</span>${right}</span><strong class="num">${esc(meters(row.distance))}</strong></li>`;
+  const pts=row.pts!=null;
+  const right=compact?'':`<small>${esc(pts?meters(row.distance):t('rowRight',{count:number.format(row.right||0)}))}</small>`;
+  const champ=row.champ?` <em class="champ">${icon('trophy')}${esc(t('champBadge'))}</em>`:'';
+  return `<li class="board-row${row.you?' you':''}"><span class="rank num">${number.format(row.rank)}</span><span class="name"><span class="player">${esc(name)}${champ}${row.you?` <em>${esc(t('you'))}</em>`:''}</span>${right}</span><strong class="num">${esc(pts?t('rowPts',{count:number.format(row.pts)}):meters(row.distance))}</strong></li>`;
 }
 async function boardList(rows,limit,compact) {
   const top=rows.slice(0,limit),own=rows.find(r=>r.you&&r.rank>limit);
@@ -540,7 +579,7 @@ async function boardList(rows,limit,compact) {
 }
 function showBoard(nextPeriod='month') {
   period=nextPeriod;
-  showOverlay('board',`<h2>${esc(t('leaderboard'))}</h2>${period==='month'?prizeCard():''}<div class="tabs tabs-3" role="tablist"><button type="button" role="tab" aria-selected="${period==='month'}" data-period="month">${esc(t('tabComp'))}</button><button type="button" role="tab" aria-selected="${period==='casual'}" data-period="casual">${esc(t('tabCasual'))}</button><button type="button" role="tab" aria-selected="${period==='all'}" data-period="all">${esc(t('tabAll'))}</button></div><div id="board-content" aria-live="polite"><p class="board-note">${esc(t('boardLoading'))}</p></div>`,t('leaderboard'));
+  showOverlay('board',`<h2>${esc(t('leaderboard'))}</h2>${period==='month'?prizeCard(false):period==='hall'?prizeCard(true):''}<div class="tabs tabs-4" role="tablist"><button type="button" role="tab" aria-selected="${period==='hall'}" data-period="hall">${esc(t('tabHall'))}</button><button type="button" role="tab" aria-selected="${period==='month'}" data-period="month">${esc(t('tabComp'))}</button><button type="button" role="tab" aria-selected="${period==='casual'}" data-period="casual">${esc(t('tabCasual'))}</button><button type="button" role="tab" aria-selected="${period==='all'}" data-period="all">${esc(t('tabAll'))}</button></div><div id="board-content" aria-live="polite"><p class="board-note">${esc(t('boardLoading'))}</p></div>`,t('leaderboard'));
   fillBoard(period);
 }
 async function fillBoard(which) {
@@ -556,16 +595,29 @@ async function fillBoard(which) {
   const rows=board.rows(which),list=await boardList(rows,50,false);
   if(generation!==boardGeneration||overlay!=='board')return;
   const rank=rows.find(r=>r.you)?.rank;
-  const note=which==='casual'?t('casualNote'):which==='all'?t('allNote'):'';
-  content.innerHTML=(note?`<p class="board-note">${esc(note)}</p>`:'')+(list||`<p class="board-note">${esc(t('boardEmpty'))}</p>`)+(rank?`<p class="board-rank">${icon('trophy')}${esc(t(which==='all'?'rankAllTime':which==='casual'?'casualRank':'yourRank',{rank:number.format(rank)}))}</p>`:'');
+  const raffle=which==='month'?raffleHtml():'';
+  const note=which==='casual'?t('casualNote'):which==='all'?t('allNote'):which==='hall'?t('hallNote'):'';
+  content.innerHTML=(note?`<p class="board-note">${esc(note)}</p>`:'')+(list||`<p class="board-note">${esc(t('boardEmpty'))}</p>`)+(rank?`<p class="board-rank">${icon('trophy')}${esc(t(which==='all'?'rankAllTime':which==='casual'?'casualRank':which==='hall'?'hallRank':'yourRank',{rank:number.format(rank)}))}</p>`:'')+raffle;
+}
+function raffleHtml() {
+  const list=board.raffle();
+  // O botão de sortear só aparece com ?sorteio no endereço (para quem faz a apuração)
+  const draw=list.length&&new URLSearchParams(location.search).has('sorteio')?`<div class="dialog-actions">${button('raffleDraw','raffle-draw','primary','trophy')}</div><p class="board-rank" id="raffle-result" role="status"></p>`:'';
+  return `<h3>${esc(t('raffleTitle'))}</h3><p class="board-note">${esc(t('raffleNote'))}</p>`+(list.length?`<ol class="board-list">${list.map(r=>`<li class="board-row${r.you?' you':''}"><span class="name"><span class="player">${esc(r.name||t('someone'))}${r.you?` <em>${esc(t('you'))}</em>`:''}</span></span><strong class="num">${esc(t('raffleTickets',{count:number.format(r.tickets)}))}</strong></li>`).join('')}</ol>`:`<p class="board-note">${esc(t('raffleEmpty'))}</p>`)+draw;
+}
+function drawRaffle() {
+  const list=board.raffle(),total=list.reduce((n,r)=>n+r.tickets,0);if(!total)return;
+  let pick=crypto.getRandomValues(new Uint32Array(1))[0]%total;
+  const winner=list.find(r=>(pick-=r.tickets)<0);
+  const node=$('#raffle-result');if(node)node.textContent=t('raffleWinner',{name:winner.name||winner.id});
 }
 let sideGeneration=0;
 async function loadSideBoard() {
   const panel=$('#board-panel'),generation=++sideGeneration;
   if(!await board.ready||!board.loaded){panel.hidden=true;return;}
-  const list=await boardList(board.rows(official?'month':'casual'),5,true);
+  const list=await boardList(board.rows(official?league():'casual'),5,true);
   if(generation!==sideGeneration||!active())return;
-  panel.innerHTML=list?`<h3>${esc(t(official?'tabComp':'tabCasual'))} · ${esc(t('month'))}</h3>${list}`:'';panel.hidden=!list;
+  panel.innerHTML=list?`<h3>${esc(t(official?(league()==='hall'?'tabHall':'tabComp'):'tabCasual'))} · ${esc(t('month'))}</h3>${list}`:'';panel.hidden=!list;
 }
 async function share() {
   if(shareBusy)return;shareBusy=true;
@@ -608,6 +660,9 @@ function click(event) {
   switch(target.dataset.action) {
     case 'train':start('train');break;
     case 'official':showOfficialIntro();break;
+    case 'raffle-draw':drawRaffle();break;
+    case 'news-ok':try{write('xl_news',NEWS_VERSION);}catch{}closeOverlay();break;
+    case 'news':showNews();break;
     case 'official-start':if(hasRead())beginOfficial();else showReading(false);break;
     case 'reread':showReading(false);break;
     case 'read':showReading(true);break;
@@ -660,7 +715,7 @@ function trapFocus(event) {
 function boot() {
   try {
     mount();
-    if(board.needsProfile)showProfile();
+    if(board.needsProfile)showProfile();else maybeNews();
     window.addEventListener('resize',()=>{world.resize();if(view==='fact'){renderRun();}});
     if(qaEnabled) {
       window.__xl={get state(){return structuredClone(state);},get fact(){return fact&&{...fact};},get view(){return view;},
