@@ -273,7 +273,12 @@ export class World {
   burst(x,y,i,kind) {
     const r=mulberry32(fnv1a(`${this.sceneSeed}:${kind}:${i}:${this.switch}`)).value,a=r*Math.PI*2;
     this.particles.push({x,y,vx:Math.cos(a)*(40+r*160),vy:Math.sin(a)*(50+r*140),age:0,life:kind==='dust'?1.8:1.2,
-      spin:r*12,kind,color:['#0763a0','#ffffff','#80b92b','#ba2980','#243155'][i%5]});
+      spin:r*12,kind,color:(kind==='xmas'?XC.concat('#2f6b3a'):['#0763a0','#ffffff','#80b92b','#ba2980','#243155'])[i%(kind==='xmas'?6:5)]});
+  }
+  // Pegar um power-up de Natal: chuva de confete vermelho, verde e dourado saindo do trem (pickup = nível médio de juice)
+  festive() {
+    if(!XMAS)return;const p=this.point(this.train);
+    for(let i=0;i<(this.reduced?4:18);i++)this.burst(p.x,p.y-10,i,'xmas');
   }
   xAt(z,branch) {
     // Every fork returns to the central rail after 640 logical pixels

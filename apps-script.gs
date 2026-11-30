@@ -12,7 +12,33 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 function doGet() {
   const rows = sheet_().getDataRange().getValues().slice(1);
   const docs = rows.filter(r => r[0]).map(r => Object.assign({}, JSON.parse(r[2] || '{}'), {id: r[0], name: r[1]}));
-  return json_({docs});
+  const photos = photos_(docs.map(d => d.id));
+  docs.forEach(d => { if (photos[d.id]) d.photo = photos[d.id]; });
+  // photoApi: indica se o serviço People API está ativo (ajuda a diagnosticar fotos que não aparecem)
+  return json_({docs, photoApi: typeof People !== 'undefined', v: 2});
+}
+// Fotos do perfil Google (diretório da empresa). Precisa do serviço avançado "People API" ativado no Apps Script
+// (Serviços > + > People API). Sem ele, o ranking funciona normalmente, só sem fotos.
+// As fotos ficam guardadas por 6 horas para não consultar o Google a cada carregamento.
+function photos_(emails) {
+  const cache = CacheService.getScriptCache(), out = {};
+  let saved = {};
+  try { saved = JSON.parse(cache.get('photos') || '{}'); } catch (e) {}
+  if (typeof People === 'undefined') return saved;
+  let changed = false;
+  emails.forEach(email => {
+    if (email in saved) { out[email] = saved[email]; return; }
+    let url = '';
+    try {
+      const res = People.People.searchDirectoryPeople({query: email, readMask: 'photos,emailAddresses', sources: ['DIRECTORY_SOURCE_TYPE_DOMAIN_PROFILE']});
+      const person = (res.people || []).find(p => (p.emailAddresses || []).some(e => String(e.value).toLowerCase() === email)) || null;
+      const photo = person && (person.photos || []).find(ph => !ph.default);
+      if (photo) url = photo.url.replace(/=s\d+(-c)?$/, '=s96-c');
+    } catch (e) { return; } // falhou: não guarda, tenta de novo na próxima
+    saved[email] = out[email] = url; changed = true;
+  });
+  if (changed) cache.put('photos', JSON.stringify(saved), 21600);
+  return out;
 }
 function doPost(e) {
   const body = JSON.parse(e.postData.contents);
@@ -31,4 +57,12 @@ function doPost(e) {
     if (i > 0) sh.getRange(i + 1, 1, 1, 3).setValues([row]); else sh.appendRow(row);
     return json_({ok: true});
   } finally { lock.releaseLock(); }
+}
+
+// Rode uma vez pelo editor (selecione limparFotos e clique em Executar) para apagar as fotos guardadas.
+function limparFotos() { CacheService.getScriptCache().remove('photos'); }
+// Teste: mostra no registro o que o diretório devolve para um e-mail.
+function testeFoto() {
+  const res = People.People.searchDirectoryPeople({query: 'ruan.paioli@dponet.com.br', readMask: 'photos,emailAddresses', sources: ['DIRECTORY_SOURCE_TYPE_DOMAIN_PROFILE']});
+  Logger.log(JSON.stringify(res));
 }

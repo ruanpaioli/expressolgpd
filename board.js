@@ -4,6 +4,9 @@ import {API_URL,EMAIL_DOMAIN} from './config.js';
 import {read,write} from './storage.js';
 import {levelOf,isBoss} from './champions.js';
 export const OFFICIAL_PER_MONTH = 3;
+// Regras novas (30 afirmações, ranking por acertos, chefona) valem a partir deste mês. Antes: distância.
+export const RULES_FROM = '2026-12';
+export const newRules = () => monthKey() >= RULES_FROM;
 const monthKey=()=>{
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(new Date());
   return `${parts.find(p=>p.type==='year').value}-${parts.find(p=>p.type==='month').value}`;
@@ -49,16 +52,17 @@ export class Board {
   officialUsed() { const left=this.officialLeft();return left==null?0:OFFICIAL_PER_MONTH-left; }
   rows(period='month') {
     const month=monthKey();
-    const league=period==='month';
-    const list=this.docs.map(d=>league
-      ?(d.oMonth===month&&d.oMonthPts!=null?{id:d.id,pts:d.oMonthPts||0,tb:d.oMonthTb||0,distance:d.oMonthBest||0,right:d.oMonthRight||0,champ:levelOf(d.id)>0,boss:isBoss(d.id),photo:d.photo||''}:null)
+    const league=period==='month'&&month>=RULES_FROM;
+    const list=this.docs.map(d=>period==='month'
+      ?(!league)?(d.oMonth===month?{id:d.id,distance:d.oMonthBest||0,right:d.oMonthRight||0,photo:d.photo||''}:null)
+      :(d.oMonth===month&&d.oMonthPts!=null?{id:d.id,pts:d.oMonthPts||0,tb:d.oMonthTb||0,distance:d.oMonthBest||0,right:d.oMonthRight||0,champ:levelOf(d.id)>0,boss:isBoss(d.id),photo:d.photo||''}:null)
       :period==='casual'
       ?(d.cMonth===month?{id:d.id,distance:d.cMonthBest||0,right:d.cMonthRight||0,photo:d.photo||''}:null)
       :{id:d.id,distance:d.oBest||0,right:d.oBestRight||0,photo:d.photo||''}).filter(r=>r&&(r.distance>0||r.pts>0));
     if(league)list.sort((a,b)=>b.pts-a.pts||b.tb-a.tb||b.distance-a.distance||a.id.localeCompare(b.id));
     else list.sort((a,b)=>b.distance-a.distance||b.right-a.right||a.id.localeCompare(b.id));
     // A chefona fica na posição dela, com coroa e sem número; quem está acima dela "derrotou a chefona"
-    const bossAt=list.findIndex(r=>r.boss);let n=0;
+    const bossAt=league?list.findIndex(r=>r.boss):-1;let n=0;
     return list.map((r,i)=>({...r,rank:r.boss?null:++n,beat:!r.boss&&bossAt>=0&&i<bossAt,you:r.id===this.uid}));
   }
   rankOf(period='month') { return this.rows(period).find(r=>r.you)?.rank??null; }
@@ -100,6 +104,12 @@ export class Board {
     return this.write((prev,month)=>{
       if(prev.oMonth!==month)return null;
       const out={};
+      if(month<RULES_FROM){ // regra antiga: melhor distância
+        if(run.distance>(prev.oMonthBest||0)){out.oMonthBest=run.distance;out.oMonthRight=run.right;}
+        if(run.distance>(prev.oBest||0)){out.oBest=run.distance;out.oBestRight=run.right;}
+        if(run.streak>(prev.oBestStreak||0))out.oBestStreak=run.streak;
+        return Object.keys(out).length?out:null;
+      }
       // Melhor partida do mês: mais acertos; empate → texto do mês + bônus; depois distância
       const better=prev.oMonthPts==null||run.pts>prev.oMonthPts||(run.pts===prev.oMonthPts&&(run.tb>(prev.oMonthTb||0)||(run.tb===(prev.oMonthTb||0)&&run.distance>(prev.oMonthBest||0))));
       if(better&&(run.pts>0||run.distance>0)){out.oMonthPts=run.pts;out.oMonthTb=run.tb;out.oMonthBest=run.distance;out.oMonthRight=run.right;}

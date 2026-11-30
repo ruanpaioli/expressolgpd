@@ -35,9 +35,24 @@ const paths = {
   newsletter:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'
 };
 // Cores da marca DPOnet e tons de apoio
-export const COLORS = {life:'#243155',skip:'#0763a0',time:'#b8860b',coal:'#8a5a3c',route:'#0763a0',express:'#ba2980',shield:'#0763a0',turbo:'#5b8a1e',both:'#7a4fa0',double:'#243155',clover:'#ba2980',
+// Ícones de Natal para os power-ups (dezembro). Para voltar aos normais, troque XMAS_ICONS por false.
+const XMAS_ICONS = true;
+const XMAS = {
+  life:'<rect x="3" y="9" width="18" height="12" rx="2" fill="currentColor" stroke="none"/><path d="M12 9v12M3 13h18" stroke="#ffffff"/><path d="M12 9c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1Z"/>',
+  double:'<rect x="1" y="11" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/><rect x="13" y="7" width="10" height="14" rx="1.5"/><path d="M6 11v10M18 7v14M6 11c-1-3-4-2-3 0M6 11c1-3 4-2 3 0" />',
+  skip:'<path d="M5 22V9h8v13M3 9h12V6H3Z"/><path d="M17 4l4 4-4 4M21 8h-6"/>',
+  time:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M8 3c1 1 2 1 3 0M13 3c1 1 2 1 3 0"/><circle cx="12" cy="3.5" r="1.2" fill="currentColor"/>',
+  coal:'<path d="M5 8h11v7a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5ZM16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 2q2 2 0 4M12 2q2 2 0 4"/>',
+  route:'<path d="m12 2 2.6 6.4L21 9l-5 4.3L17.5 20 12 16.6 6.5 20 8 13.3 3 9l6.4-.6Z" fill="currentColor" stroke="none"/>',
+  express:'<path d="M3 15h14l4-5M5 15l-1 3h15M3 11h9l2-4"/><path d="M7 18v2M15 18v2"/>',
+  shield:'<path d="M4 18c2-9 7-14 14-12l2 4c-6 0-9 3-10 8Z" fill="currentColor" stroke="none"/><rect x="2" y="17" width="12" height="4" rx="2"/><circle cx="20" cy="11" r="2"/>',
+  turbo:'<path d="M8 21v-7a4 4 0 0 1 8 0v7"/><path d="M9 10 6 3M6 6 3 5M6 6l1-3M15 10l3-7M18 6l3-1M18 6l-1-3"/><circle cx="12" cy="13" r="1.5" fill="currentColor"/>',
+  both:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12"/><path d="M10 4a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.3"/>',
+  clover:'<path d="M12 4v6"/><path d="M12 10c-3-1-7 0-8 3 3 1 6 0 8-3ZM12 10c3-1 7 0 8 3-3 1-6 0-8-3Z" fill="currentColor" stroke="none"/><circle cx="10.5" cy="13" r="1.6" fill="#d7263d" stroke="none"/><circle cx="13.5" cy="13" r="1.6" fill="#d7263d" stroke="none"/><circle cx="12" cy="15.4" r="1.6" fill="#d7263d" stroke="none"/>'
+};
+export const COLORS = {life:'#c8322a',skip:'#7a4a2c',time:'#b8860b',coal:'#7a4a2c',route:'#c99a1e',express:'#c8322a',shield:'#c8322a',turbo:'#8a5a3c',both:'#2f6b3a',double:'#c8322a',clover:'#2f6b3a',
   conceitos:'#0763a0',direitos:'#ba2980',bases:'#7a4fa0',seguranca:'#243155',golpes:'#c2571a',incidentes:'#b3261e',anpd:'#4a5a78',diaadia:'#5b8a1e',dezembrovermelho:'#b3261e'};
 export function icon(id,cls='') {
-  const drawing=id==='life'&&cls.includes('lost')?'<rect x="2" y="4" width="20" height="12" rx="3"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>':paths[id]||paths.conceitos;
+  const drawing=id==='life'&&cls.includes('lost')?'<rect x="2" y="4" width="20" height="12" rx="3"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>':(XMAS_ICONS&&XMAS[id])||paths[id]||paths.conceitos;
   return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg>`;
 }

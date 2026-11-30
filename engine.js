@@ -39,11 +39,16 @@ export function mulberry32(value) {
 function random(s,name) {
   const result = mulberry32(s.rng[name]); s.rng[name] = result.state; return result.value;
 }
-export function createRun(seed,bank) {
+// Competição: partida de tamanho fixo (OFFICIAL_LENGTH afirmações) e nível de desafio para campeões.
+// Nível 1: 12 s por afirmação. Nível 2: 12 s e 2 vagões.
+export const OFFICIAL_LENGTH = 30;
+export const challenge = level => ({base:level >= 1 ? 12000 : 15000,lives:level >= 2 ? 2 : 3});
+export function createRun(seed,bank,opts={}) {
   validateBank(bank);
-  return {seed,lives:3,forks:0,charges:{time:0,express:0,shield:0,both:0},turbo:0,clover:false,
+  const {base,lives} = challenge(opts.level || 0);
+  return {seed,limit:opts.limit || 0,level:opts.level || 0,base,monthlyRight:0,lives,forks:0,charges:{time:0,express:0,shield:0,both:0},turbo:0,clover:false,
     streak:0,bestStreak:0,distance:0,forkCount:0,rightCount:0,bonusCount:0,bonusRight:0,perksTaken:[],over:false,phase:'fact',
-    deadline:15000,used:[],history:[],lastTopic:null,route:null,routeOffer:[],offer:[],bothOffer:false,
+    deadline:base,used:[],history:[],lastTopic:null,route:null,routeOffer:[],offer:[],bothOffer:false,
     rng:Object.fromEntries(STREAMS.map(name => [name,fnv1a(`${seed}:${name}`)])),result:null};
 }
 export function validateBank(bank) {
@@ -131,8 +136,9 @@ function drawOffer(s,bank) {
 function beginFact(s,bank) {
   s.phase = 'fact'; s.offer = []; s.bothOffer = false;
   // Pergunta bônus tem sempre 15 s e não gasta o Prazo estendido
-  if (bank && bonusSlot(s,bank)) { s.deadline = 15000; return; }
-  s.deadline = s.charges.time > 0 ? 22000 : 15000;
+  const base = s.base || 15000;
+  if (bank && bonusSlot(s,bank)) { s.deadline = base; return; }
+  s.deadline = s.charges.time > 0 ? base + 7000 : base;
   if (s.charges.time > 0) s.charges.time--;
 }
 function grant(s,id,bank) {
@@ -191,6 +197,7 @@ export function transition(state,event,bank) {
     if (correct) s.bonusRight++;
     s.distance += gain;
     s.result = {id:fact.id,bonus:true,correct,skip:false,timeout:event.c === 'timeout',saved:null,lost:false,gain,answer:fact.answer};
+    if (s.limit && s.forkCount >= s.limit) { s.over = true; s.phase = 'over'; return s; }
     beginFact(s,bank);
     return s;
   }
@@ -201,7 +208,7 @@ export function transition(state,event,bank) {
   const correct = event.c === (fact.answer ? 'T' : 'F');
   const skip = event.c === 'skip'; let saved = null, lost = false, gain = 0;
   if (correct) {
-    s.streak++; s.rightCount++; s.bestStreak = Math.max(s.bestStreak,s.streak);
+    s.streak++; s.rightCount++; if (fact.monthly) s.monthlyRight = (s.monthlyRight || 0) + 1; s.bestStreak = Math.max(s.bestStreak,s.streak);
     const express = s.charges.express > 0;
     if (express) s.charges.express--;
     gain = meters(fact.difficulty,s.streak,s.turbo,express);
@@ -219,10 +226,14 @@ export function transition(state,event,bank) {
   }
   s.distance += gain;
   s.result = {id:fact.id,correct,skip,timeout:event.c === 'timeout',saved,lost,gain,answer:fact.answer};
+  // Competição termina ao completar as afirmações da partida
+  if (s.limit && s.forkCount >= s.limit && !s.over) { s.over = true; s.phase = 'over'; return s; }
   // Bônus só a cada 3 acertos na partida
   if (correct && s.rightCount % PERK_EVERY === 0) drawOffer(s,bank);
   else if (correct) beginFact(s,bank);
   else if (!s.over) beginFact(s,bank);
   return s;
 }
-export function replay(seed,bank,events) { return events.reduce((s,e) => transition(s,e,bank),createRun(seed,bank)); }
+export function replay(seed,bank,events,opts) { return events.reduce((s,e) => transition(s,e,bank),createRun(seed,bank,opts)); }
+// Pontos da Competição: acertos (normais + bônus). Desempate: acertos do texto do mês + bônus, depois distância.
+export const officialScore = s => ({pts:s.rightCount + s.bonusRight,tb:(s.monthlyRight || 0) + s.bonusRight,distance:s.distance});

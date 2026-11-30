@@ -128,29 +128,29 @@ export const BONUS = [
 // Texto do mês: leitura obrigatória antes da Competição. As perguntas abaixo saem dele e caem
 // em posições fixas da partida (3º, 8º, 13º desvio...), iguais para todos.
 export const MONTH_TEXT = {
-  month:'2026-11',
-  title:'Mesa Limpa e Tela Limpa',
+  month:'2026-12',
+  title:'Incidentes de segurança e privacidade',
   author:'Isabella',authorTeam:'setor de Privacidade',
   paragraphs:[
-    'A política de Mesa Limpa e Tela Limpa é uma prática fundamental de segurança da informação criada para evitar que documentos confidenciais e dados sensíveis fiquem expostos a pessoas não autorizadas.',
-    '<b>Mesa Limpa:</b> consiste em não deixar papéis com dados de clientes, relatórios internos, anotações de senhas, crachás ou pen drives sobre a mesa ao se ausentar. Ao sair para o almoço, para uma reunião ou no fim do expediente, qualquer material sensível deve ser guardado em gavetas ou armários trancados, e o lixo confidencial deve ser devidamente triturado ou descartado em local seguro.',
-    '<b>Tela Limpa:</b> significa bloquear a tela do computador sempre que você se afastar da sua estação de trabalho. A regra também inclui posicionar monitores de modo a não exibir telas para janelas externas ou corredores muito movimentados, além de encerrar sessões em sistemas corporativos antes de sair.',
-    'Adotar esse hábito no dia a dia reduz drasticamente o risco de vazamentos acidentais de dados, auxilia no cumprimento de regulamentações como a LGPD e mantém o ambiente corporativo muito mais organizado e protegido.'
+    'Um incidente de segurança e privacidade acontece quando informações protegidas de uma empresa ou de pessoas são expostas, alteradas, perdidas ou acessadas sem autorização. Isso pode ocorrer por meio de ataques cibernéticos (como invasões de sistemas, vírus ou sequestro de dados), mas também por falhas humanas simples, como o envio de um e-mail com dados confidenciais para o destinatário errado ou a perda de um notebook desprotegido.',
+    'Embora caminhem juntos, há uma diferença prática entre os dois conceitos. A <b>segurança</b> foca na proteção da infraestrutura e dos sistemas contra falhas ou ataques; já a <b>privacidade</b> diz respeito ao direito das pessoas de controlarem como seus dados pessoais (como CPF, endereço, dados bancários ou histórico médico) são coletados e usados. Quando a segurança falha, a privacidade dos titulares geralmente é violada na sequência.',
+    'As consequências desses incidentes vão além dos prejuízos financeiros e da interrupção das operações de um negócio. Para as pessoas afetadas, o vazamento de dados abre portas para golpes, fraudes financeiras e roubo de identidade. Para as organizações, há a perda de confiança dos clientes, danos à reputação e punições legais severas, como as multas previstas na Lei Geral de Proteção de Dados (LGPD).',
+    'Prevenir esses cenários exige uma combinação de tecnologia e comportamento. Medidas como o uso de senhas fortes, autenticação em dois fatores, atualizações constantes de sistemas e o treinamento contínuo das equipes reduzem drasticamente os riscos, garantindo que tanto os sistemas quanto os direitos dos usuários permaneçam protegidos.'
   ]
 };
 export const MONTHLY = [
-  {id:'m01',monthly:true,topic:'seguranca',difficulty:2,answer:true,text:'Pela política de Mesa Limpa, crachás e pen drives também não devem ficar sobre a mesa quando você se ausenta',why:'O texto do mês cita papéis com dados de clientes, relatórios internos, anotações de senhas, crachás e pen drives.'},
-  {id:'m02',monthly:true,topic:'seguranca',difficulty:2,answer:false,text:'A Mesa Limpa vale só no fim do expediente: na saída para o almoço, os papéis podem ficar na mesa',why:'Vale ao sair para o almoço, para uma reunião ou no fim do expediente.'},
-  {id:'m03',monthly:true,topic:'seguranca',difficulty:1,answer:true,text:'Ao se ausentar, o material sensível deve ser guardado em gavetas ou armários trancados',why:'É a orientação da Mesa Limpa no texto do mês.'},
-  {id:'m04',monthly:true,topic:'seguranca',difficulty:2,answer:false,text:'Lixo confidencial pode ir para a lixeira comum, desde que o papel esteja amassado',why:'O lixo confidencial deve ser triturado ou descartado em local seguro.'},
-  {id:'m05',monthly:true,topic:'seguranca',difficulty:2,answer:true,text:'Tela Limpa também inclui posicionar o monitor para que a tela não fique visível de janelas externas ou corredores movimentados',why:'O texto do mês inclui o posicionamento do monitor na regra da Tela Limpa.'},
-  {id:'m06',monthly:true,topic:'seguranca',difficulty:2,answer:false,text:'Na Tela Limpa basta bloquear o computador, as sessões nos sistemas corporativos podem ficar abertas',why:'A regra também pede para encerrar as sessões nos sistemas corporativos antes de sair.'},
-  {id:'m07',monthly:true,topic:'seguranca',difficulty:1,answer:true,text:'Anotações de senhas estão entre os itens que não devem ficar sobre a mesa',why:'O texto do mês cita anotações de senhas junto com papéis de clientes, relatórios, crachás e pen drives.'},
-  {id:'m08',monthly:true,topic:'seguranca',difficulty:2,answer:true,text:'Mesa Limpa e Tela Limpa ajudam no cumprimento de regulamentações como a LGPD',why:'O texto do mês diz que o hábito auxilia no cumprimento de regulamentações como a LGPD.'},
-  {id:'m09',monthly:true,topic:'seguranca',difficulty:2,answer:false,text:'Bloquear a tela só é necessário quando você sai no fim do dia',why:'A tela deve ser bloqueada sempre que você se afastar da estação de trabalho.'},
-  {id:'m10',monthly:true,topic:'seguranca',difficulty:2,answer:false,text:'Relatórios internos podem ficar na mesa, porque só papéis com dados de clientes são sensíveis',why:'Relatórios internos estão na lista do texto do mês, ao lado de papéis com dados de clientes.'},
-  {id:'m11',monthly:true,topic:'seguranca',difficulty:2,answer:true,text:'Além de proteger os dados, a Mesa Limpa e Tela Limpa deixa o ambiente de trabalho mais organizado',why:'O texto do mês fala em ambiente mais organizado e protegido.'},
-  {id:'m12',monthly:true,topic:'seguranca',difficulty:1,answer:true,text:'O objetivo da política é evitar que documentos e dados sensíveis fiquem expostos a pessoas não autorizadas',why:'É a definição que abre o texto do mês.'}
+  {id:'d01',monthly:true,topic:'incidentes',difficulty:1,answer:true,text:'Um incidente pode acontecer quando dados protegidos são expostos, alterados, perdidos ou acessados sem autorização',why:'É a definição que abre o texto do mês.'},
+  {id:'d02',monthly:true,topic:'incidentes',difficulty:2,answer:false,text:'Só existe incidente de segurança quando há um ataque de hackers',why:'O texto do mês lembra que falhas humanas simples também causam incidentes.'},
+  {id:'d03',monthly:true,topic:'incidentes',difficulty:1,answer:true,text:'Enviar um e-mail com dados confidenciais para o destinatário errado pode ser um incidente',why:'É um dos exemplos de falha humana citados no texto do mês.'},
+  {id:'d04',monthly:true,topic:'incidentes',difficulty:2,answer:true,text:'Perder um notebook desprotegido é um exemplo de incidente de segurança e privacidade',why:'O texto do mês cita a perda de um notebook desprotegido entre as falhas humanas.'},
+  {id:'d05',monthly:true,topic:'incidentes',difficulty:2,answer:true,text:'Sequestro de dados é um tipo de ataque cibernético citado no texto do mês',why:'O texto lista invasões de sistemas, vírus e sequestro de dados como ataques.'},
+  {id:'d06',monthly:true,topic:'seguranca',difficulty:2,answer:false,text:'Segurança e privacidade são exatamente a mesma coisa',why:'Caminham juntas, mas são diferentes: segurança protege sistemas e infraestrutura; privacidade é o direito de controlar os próprios dados.'},
+  {id:'d07',monthly:true,topic:'seguranca',difficulty:2,answer:true,text:'A privacidade diz respeito ao direito das pessoas de controlarem como seus dados pessoais são coletados e usados',why:'É assim que o texto do mês define privacidade.'},
+  {id:'d08',monthly:true,topic:'seguranca',difficulty:2,answer:false,text:'A privacidade é que protege a infraestrutura e os sistemas contra falhas e ataques',why:'Esse é o papel da segurança. A privacidade trata do direito das pessoas sobre os próprios dados.'},
+  {id:'d09',monthly:true,topic:'incidentes',difficulty:2,answer:true,text:'Quando a segurança falha, a privacidade dos titulares geralmente é violada na sequência',why:'É a ligação entre os dois conceitos explicada no texto do mês.'},
+  {id:'d10',monthly:true,topic:'incidentes',difficulty:2,answer:false,text:'O único prejuízo de um incidente é o financeiro',why:'Há também interrupção das operações, perda de confiança dos clientes, danos à reputação e multas da LGPD.'},
+  {id:'d11',monthly:true,topic:'incidentes',difficulty:1,answer:true,text:'Para quem tem os dados vazados, o incidente abre portas para golpes, fraudes e roubo de identidade',why:'São as consequências para as pessoas afetadas citadas no texto do mês.'},
+  {id:'d12',monthly:true,topic:'seguranca',difficulty:2,answer:false,text:'Para prevenir incidentes basta investir em tecnologia, o comportamento das pessoas não interfere',why:'O texto do mês diz que a prevenção exige tecnologia e comportamento, incluindo o treinamento contínuo das equipes.'}
 ];
 
 // Pegadinhas (nível 4): só entram depois de 10 km, para todo mundo no mesmo ponto.

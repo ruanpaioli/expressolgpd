@@ -61,7 +61,7 @@ kbd.key{font:600 11px/1 var(--body);padding:3px 6px;border-radius:5px;background
 .home-board .board-row:nth-child(1) .rank::before{content:"";}
 .home-board .tabs{margin:0}
 .home-board-note{margin:0 0 4px;font-size:.82rem}
-.tabs.tabs-3{grid-template-columns:repeat(3,1fr)}
+.tabs.tabs-3{grid-template-columns:repeat(3,1fr)}.tabs.tabs-4{grid-template-columns:repeat(4,1fr)}.tabs.tabs-4 button{font-size:.8rem;padding-inline:4px}
 .home-title{background:var(--paper);border-radius:22px;padding:28px 26px 24px;box-shadow:var(--shadow);text-align:center;position:relative;overflow:hidden}
 .home-title::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--blue) 0 33.3%,var(--green) 0 66.6%,var(--magenta) 0)}
 .logo{display:inline-flex;align-items:center;gap:12px}
@@ -71,7 +71,7 @@ kbd.key{font:600 11px/1 var(--body);padding:3px 6px;border-radius:5px;background
 .home-title h1{margin:14px 0 6px;font:700 1rem/1.3 var(--display);color:var(--muted);letter-spacing:.02em}
 .pitch{margin:0 auto;max-width:34ch;font-size:1rem;line-height:1.5;color:var(--ink);text-wrap:balance}
 .home-main>.primary{padding:1em}
-.home-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.home-links{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media (max-width:420px){.home-links{grid-template-columns:1fr 1fr}.home-links>:last-child{grid-column:1/-1}}
 .home-best{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.92);color:var(--navy);border-radius:12px;padding:10px 14px;font-weight:500}
 .home-best .icon{color:var(--blue)}
 
@@ -205,6 +205,25 @@ kbd.key{font:600 11px/1 var(--body);padding:3px 6px;border-radius:5px;background
 #modal .dialog{position:relative;width:min(460px,100%);max-height:calc(100% - 20px);overflow:auto;background:var(--paper);border-radius:20px;padding:24px;box-shadow:var(--shadow)}
 #modal .dialog h2{margin:0 40px 12px 0;font:900 1.4rem/1.1 var(--display);color:var(--navy)}
 #modal .dialog p{line-height:1.5}
+/* Notas de atualização: vagões que correm num trilho */
+#modal .dialog-news{padding:24px 0 20px}
+#modal .dialog-news>:not(.news-track):not(.close){margin-inline:24px}
+.news-kicker{margin:0 0 6px;font:800 .72rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:#b3261e}
+.news-lead{margin:0 0 14px;color:var(--muted,#5a6478);font-size:.9rem}
+.news-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 11% 10px;scrollbar-width:none;outline:none}
+.news-track::-webkit-scrollbar{display:none}
+.news-car{position:relative;flex:0 0 78%;scroll-snap-align:center;min-height:180px;background:#fff;border:1.5px solid #c8d2e2;border-radius:14px;padding:18px 18px 22px;display:flex;flex-direction:column;gap:8px}
+.news-car::before{content:"";position:absolute;left:18px;right:18px;top:0;height:4px;border-radius:0 0 4px 4px;background:var(--navy)}
+.news-car:not(:last-child)::after{content:"";position:absolute;right:-13px;top:50%;width:12px;height:6px;margin-top:-3px;border-radius:2px;background:#c8d2e2}
+.news-num{font:800 .8rem/1 var(--body);color:#b3261e;letter-spacing:.06em}
+#modal .news-car h3{margin:0;font:900 1.15rem/1.15 var(--display);color:var(--navy)}
+#modal .news-car p{margin:0;font-size:.92rem;line-height:1.45;color:#3a4560}
+.news-rail{position:relative;display:flex;justify-content:space-between;margin-top:6px;margin-bottom:16px;height:12px}
+.news-rail::before{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:repeating-linear-gradient(90deg,#c8d2e2 0 6px,transparent 6px 10px)}
+.news-stop{position:relative;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #c8d2e2;transition:background .2s,border-color .2s}
+.news-stop.is-on{background:#b3261e;border-color:#b3261e}
+@media (prefers-reduced-motion:reduce){.news-stop{transition:none}}
+
 #modal .close{position:absolute;top:14px;right:14px;box-shadow:none;background:var(--mist)}
 .dialog-actions{display:grid;gap:10px;margin-top:16px}
 .how-list{padding-left:1.2em;display:grid;gap:8px;line-height:1.45}
@@ -215,16 +234,25 @@ kbd.key{font:600 11px/1 var(--body);padding:3px 6px;border-radius:5px;background
 .tabs button{padding:9px;border-radius:9px;font-weight:700;color:var(--muted)}
 .tabs button[aria-selected="true"]{background:var(--paper);color:var(--navy);box-shadow:0 1px 4px rgba(26,35,64,.15)}
 .board-list{list-style:none;margin:0;padding:0;display:grid}
-.board-row{display:grid;grid-template-columns:2em 1fr auto;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.board-row{display:grid;grid-template-columns:2em auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
 .board-row:nth-child(1) .rank{color:#b8860b}
 .board-row .rank{font-size:1rem;color:var(--muted);text-align:center}
 .board-row .name{min-width:0;display:grid}
 .board-row .player{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board-row .player em{font-style:normal;font-size:.75rem;color:var(--blue);font-weight:700}
+.avatar{position:relative;flex:none;width:34px;height:34px;border-radius:50%;background:#dfe7f2;color:var(--navy);display:grid;place-items:center;font:800 .72rem/1 var(--body)}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.avatar.is-boss{box-shadow:0 0 0 3px #f2c14e}
+.avatar .crown{position:absolute;top:-13px;left:50%;transform:translateX(-50%) rotate(-12deg);font-style:normal;font-size:16px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.board-list.compact .avatar{width:26px;height:26px;font-size:.62rem}
+.board-row.is-boss{background:linear-gradient(90deg,#fff3c4,#fffaf0);border:2px solid #f2c14e}
+.board-row .player em.champ.boss{color:#9a6b00}
+.board-row .player em.champ{color:#b8860b;display:inline-flex;align-items:center;gap:2px}.board-row .player em.champ svg{width:12px;height:12px}
 .board-row small{color:var(--muted);font-size:.78rem}
 .board-row strong{color:var(--navy)}
 .board-row.you{background:#eef6e2;border-radius:10px}
 .board-list.compact .board-row{padding:6px 4px;font-size:.85rem}
+.hall-list .board-row{grid-template-columns:2em minmax(0,1fr) auto}.hall-list .rank{font-size:1.3rem}
 .board-gap{text-align:center;color:var(--muted)}
 .board-note{color:var(--muted)}
 .board-rank{display:flex;align-items:center;gap:8px;color:var(--true);font-weight:700}
