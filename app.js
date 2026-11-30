@@ -569,16 +569,17 @@ function showSettings() {
 function showHow() {
   showOverlay('how',`<h2>${esc(t('how'))}</h2><p>${esc(t('howIntro'))}</p><ol class="how-list">${['howFact','howRight','howWrong','howCrash','howPerks','howScore','howExpert','howMonthly','howBonus','howBoard','howOfficial'].map(key=>`<li>${esc(t(key))}</li>`).join('')}</ol><p class="keyboard-guide">${esc(t('keys'))}</p>`,t('how'));
 }
+const CROWN='<svg class="crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 4l5 4.5L12 1l5 7.5L22 4l-2 11H4Z"/></svg>';
 function avatar(row,name) {
   const initials=esc(String(name).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?');
-  return `<span class="avatar${row.boss?' is-boss':''}" aria-hidden="true">${row.photo?`<img src="${esc(row.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span>${initials}</span>${row.boss?'<i class="crown">👑</i>':''}</span>`;
+  return `<span class="avatar${row.boss?' is-boss':''}" aria-hidden="true">${row.photo?`<img src="${esc(row.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span>${initials}</span>${row.boss?CROWN:''}</span>`;
 }
 function boardRow(row,names,compact=false) {
   const name=names[row.id]||t('someone');
   const pts=row.pts!=null;
   const right=compact?'':`<small>${esc(pts?meters(row.distance):t('rowRight',{count:number.format(row.right||0)}))}${row.beat?` · ⚔️ ${esc(t('beatBoss'))}`:''}</small>`;
-  const champ=row.boss?` <em class="champ boss">👑 ${esc(t('bossBadge'))}</em>`:row.champ?` <em class="champ">${icon('trophy')}${esc(t('champBadge'))}</em>`:'';
-  return `<li class="board-row${row.you?' you':''}${row.boss?' is-boss':''}"><span class="rank num">${row.boss?'👑':number.format(row.rank)}</span>${avatar(row,name)}<span class="name"><span class="player">${esc(name)}${champ}${row.you?` <em>${esc(t('you'))}</em>`:''}</span>${right}</span><strong class="num">${esc(pts?t('rowPts',{count:number.format(row.pts)}):meters(row.distance))}</strong></li>`;
+  const champ=row.boss?` <em class="champ boss">${esc(t('bossBadge'))}</em>`:row.champ?` <em class="champ">${icon('trophy')}${esc(t('champBadge'))}</em>`:'';
+  return `<li class="board-row${row.you?' you':''}${row.boss?' is-boss':''}"><span class="rank num">${row.rank==null?CROWN:number.format(row.rank)}</span>${avatar(row,name)}<span class="name"><span class="player">${esc(name)}${champ}${row.you?` <em>${esc(t('you'))}</em>`:''}</span>${right}</span><strong class="num">${esc(pts?t('rowPts',{count:number.format(row.pts)}):meters(row.distance))}</strong></li>`;
 }
 async function boardList(rows,limit,compact) {
   const top=rows.slice(0,limit),own=rows.find(r=>r.you&&r.rank>limit);

@@ -59,11 +59,13 @@ export class Board {
       :period==='casual'
       ?(d.cMonth===month?{id:d.id,distance:d.cMonthBest||0,right:d.cMonthRight||0,photo:d.photo||''}:null)
       :{id:d.id,distance:d.oBest||0,right:d.oBestRight||0,photo:d.photo||''}).filter(r=>r&&(r.distance>0||r.pts>0));
+    // A chefona é reconhecida pelo e-mail em qualquer aba (coroa e moldura dourada)
+    list.forEach(r=>{r.boss=isBoss(r.id);});
     if(league)list.sort((a,b)=>b.pts-a.pts||b.tb-a.tb||b.distance-a.distance||a.id.localeCompare(b.id));
     else list.sort((a,b)=>b.distance-a.distance||b.right-a.right||a.id.localeCompare(b.id));
     // A chefona fica na posição dela, com coroa e sem número; quem está acima dela "derrotou a chefona"
     const bossAt=league?list.findIndex(r=>r.boss):-1;let n=0;
-    return list.map((r,i)=>({...r,rank:r.boss?null:++n,beat:!r.boss&&bossAt>=0&&i<bossAt,you:r.id===this.uid}));
+    return list.map((r,i)=>({...r,rank:r.boss&&league?null:++n,beat:!r.boss&&bossAt>=0&&i<bossAt,you:r.id===this.uid}));
   }
   rankOf(period='month') { return this.rows(period).find(r=>r.you)?.rank??null; }
   async names(ids) { const out={};for(const id of ids)out[id]=this.docs.find(d=>d.id===id)?.name||'';return out; }
