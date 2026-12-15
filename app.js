@@ -6,6 +6,8 @@ import {Sound} from './audio.js';
 import {icon,COLORS} from './icons.js';
 import {FACTS,BONUS,MONTHLY,MONTH_TEXT,EXPERT} from './facts.js';
 import {Board,OFFICIAL_PER_MONTH,newRules} from './board.js';
+import {MINIGAMES} from './minigames.js';
+import {API_URL} from './config.js';
 
 const S={
   title:'Expresso LGPD',descriptor:'O verdadeiro ou falso da DPOnet',
@@ -58,6 +60,15 @@ const S={
   officialRules:['Leia o texto do mês com atenção: a cada 5 desvios (no 3º, 8º, 13º...) cai uma pergunta sobre ele. Quem lê se dá melhor no jogo.','A tentativa é contada assim que a partida começa, mesmo que você feche o jogo no meio.','Não dá para pausar.','Se você sair da aba ou trocar de janela durante uma afirmação, ela conta como tempo esgotado.','Cada partida tem 30 afirmações, as mesmas para todo mundo. Vale a partida com mais acertos (normais + bônus). No empate, ganha quem acertou mais do texto do mês e do bônus, depois a maior distância.','Quer treinar antes? O modo Casual é ilimitado.'],
   officialStart:'Começar a partida',nextOfficial:'Competição · {count} {word}',notNow:'Agora não',
   officialBadge:'Competição',trainBadge:'Casual',
+  duel:'Duelo ao vivo',duelHint:'Você contra outra pessoa, na mesma sequência',duelBadge:'Duelo',
+  duelTitle:'Quem vai mais longe?',duelCopy:'As duas pessoas jogam a mesma sequência. Vence quem fizer mais metros.',
+  duelCreate:'Criar sala',duelJoin:'Entrar',duelCode:'Código da sala',duelLocal:'Jogar no mesmo aparelho',
+  duelLocalCopy:'Sem conexão com o servidor? Joguem no mesmo aparelho, uma pessoa de cada vez.',
+  duelWaiting:'Sala {code}. Passe o código para quem vai duelar com você.',duelBadCode:'Não achamos essa sala. Confira o código.',duelOffline:'O servidor não respondeu. Tente o modo no mesmo aparelho.',
+  duelTurn:'Vez da pessoa {n}',duelTurnCopy:'A pessoa 1 fez {d}. Agora é a sua vez, na mesma sequência.',duelGo:'Começar minha vez',
+  duelOpp:'Rival',duelWin:'Você venceu o duelo!',duelLose:'O rival foi mais longe.',duelTie:'Empate técnico.',duelWait:'Esperando o rival terminar: {d} até agora',
+  duelLocalResult:'Pessoa 1: {a} · Pessoa 2: {b}',duelLocalWin:'A pessoa {n} venceu o duelo!',
+  mgChip:'Minigame',
   officialOver:'Competição: partida {n} de {total}',trainOver:'Partida Casual: vale só para o ranking Casual, sem prêmio.',
   casualRank:'{rank}º lugar no ranking Casual do mês',tabComp:'Competição',tabCasual:'Casual',tabAll:'Geral',
   homeBoard:'Ranking do mês',homeBoardEmpty:'Ninguém jogou a Competição ainda este mês. O primeiro lugar está livre!',homeCasualEmpty:'Ninguém jogou o Casual ainda este mês.',homeCompNote:'Vale o voucher de R$ 200 no Flash',homeCasualNote:'Partidas ilimitadas, sem prêmio',seeBoard:'Ver ranking completo',
@@ -105,6 +116,8 @@ let overRank=null,overNote='',official=false,officialNumber=0,leftTab=false,offi
 const odometer={node:null,shape:'',text:'',reels:[],places:null,drawn:[]};
 const sound=new Sound(settings.sound),board=new Board();
 let world;
+let duel=null,duelPoll=0,mgCleanup=null,sinceGame=0,gameCount=0;
+const MG_EVERY=5;
 const numberFormat=new Intl.NumberFormat('pt-BR');
 const number={format:value=>numberFormat.format(value)};
 const t=(key,values={})=>{
@@ -254,7 +267,7 @@ function renderHome() {
   view='start';app.dataset.screen=view;$('#home').hidden=false;$('#run-view').hidden=true;$('#over-view').hidden=true;
   $('#home').innerHTML=`<div class="home-top"><span class="brand-tag">DPOnta a Ponta · DPOnet</span><div class="home-tools"><button type="button" class="icon-button" data-action="sound" aria-label="${esc(t(settings.sound?'soundOn':'soundOff'))}" aria-pressed="${settings.sound}">${icon(settings.sound?'sound':'mute')}</button><button type="button" class="icon-button" data-action="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></div></div>
     <div class="home-grid"><div class="home-main"><div class="home-title">${logo()}<h1>${esc(t('descriptor'))}</h1><p class="pitch">${esc(t('pitch'))}</p></div>
-    ${prizeCard()}${officialButton()}<button type="button" class="secondary train-button" data-action="train">${icon('play')}<span><b>${esc(t('train'))}</b><small>${esc(t('trainHint'))}</small></span></button><button type="button" class="secondary read-button${hasRead()?' is-read':''}" data-action="read">${icon(hasRead()?'true':'newsletter')}<span><b>${esc(t('homeRead'))}</b><small>${esc(t(hasRead()?'homeReadDone':'homeReadHint',{title:MONTH_TEXT.title}))}</small></span></button><div class="home-links">${button('leaderboard','leaderboard','secondary','trophy')}${button('how','how','secondary','help')}${button('newsBtn','news','secondary','newsletter')}</div>
+    ${prizeCard()}${officialButton()}<button type="button" class="secondary train-button" data-action="train">${icon('play')}<span><b>${esc(t('train'))}</b><small>${esc(t('trainHint'))}</small></span></button><button type="button" class="secondary train-button duel-button" data-action="duel">${icon('route')}<span><b>${esc(t('duel'))}</b><small>${esc(t('duelHint'))}</small></span></button><button type="button" class="secondary read-button${hasRead()?' is-read':''}" data-action="read">${icon(hasRead()?'true':'newsletter')}<span><b>${esc(t('homeRead'))}</b><small>${esc(t(hasRead()?'homeReadDone':'homeReadHint',{title:MONTH_TEXT.title}))}</small></span></button><div class="home-links">${button('leaderboard','leaderboard','secondary','trophy')}${button('how','how','secondary','help')}${button('newsBtn','news','secondary','newsletter')}</div>
     ${best>0?`<div class="home-best">${icon('trophy')}<span>${esc(t('best'))}</span><strong class="num">${esc(meters(best))}</strong></div>`:''}</div>
     <footer class="home-credit">Expresso LGPD é um projeto da <b>equipe de Marketing</b> da DPOnet${MONTH_TEXT.author?` · Texto do mês por <b>${esc(MONTH_TEXT.author)}</b> (${esc(MONTH_TEXT.authorTeam.replace(/^setor de /,''))})`:''}</footer>
     <section class="home-board" id="home-board" aria-labelledby="home-board-title" ${settledBoard&&!board.db?'hidden':''}><h2 id="home-board-title">${icon('trophy')}${esc(t('homeBoard'))} <small>${esc(monthName())}</small></h2><div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${homeTab==='month'}" data-home-tab="month">${esc(t('tabComp'))}</button><button type="button" role="tab" aria-selected="${homeTab==='casual'}" data-home-tab="casual">${esc(t('tabCasual'))}</button></div><div id="home-board-list"><p class="board-note">${esc(t('boardLoading'))}</p></div><button type="button" class="secondary" data-action="home-leaderboard">${esc(t('seeBoard'))}</button></section></div>`;
@@ -268,15 +281,29 @@ function start(mode='train',seedOverride,number=0) {
   // Competição: mesma sequência para todos em cada partida do mês (semente = mês + número da partida)
   const rules=official&&newRules(),level=rules?levelOf(board.uid):0;
   const seed=seedOverride??(rules?fnv1a(`${monthKey()}:${number}`):crypto.getRandomValues(new Uint32Array(1))[0]);
-  state=createRun(seed,bank,rules?{limit:OFFICIAL_LENGTH,level}:{});quit=false;priorBest=best;station=0;overRank=null;overNote='';Object.assign(odometer,{node:null,text:'',places:null});
+  state=createRun(seed,bank,rules?{limit:OFFICIAL_LENGTH,level}:{});quit=false;sinceGame=0;gameCount=0;if(mode!=='duel')stopDuel();priorBest=best;station=0;overRank=null;overNote='';Object.assign(odometer,{node:null,text:'',places:null});
   world.reset(seed);world.lives=state.lives;
   $('#home').hidden=true;$('#run-view').hidden=false;$('#over-view').hidden=true;$('#over-view').innerHTML='';$('#board-panel').hidden=true;
   nextFact();loadSideBoard();
 }
 function nextFact() {
-  const selected=selectFact(state,bank,recent);state=selected.state;fact=selected.fact;
+  if(!official&&sinceGame>=MG_EVERY){showMinigame();return;}
+  sinceGame++;
+  const selected=selectFact(state,bank,duel?[]:recent);state=selected.state;fact=selected.fact;
   elapsed=0;verdictAge=0;view='fact';app.dataset.screen=view;
   world.setStage('fact',state);renderRun();lastFrame=performance.now();
+}
+// Minigame no lugar da afirmação (fora da Competição). A ordem é a mesma para todos com a mesma semente.
+function showMinigame(index) {
+  sinceGame=0;mgCleanup?.();
+  const game=MINIGAMES[index??((state.seed+gameCount)%MINIGAMES.length)];gameCount++;
+  view='minigame';app.dataset.screen='fact';world.setStage('route',state);hud();hideToast();
+  const stage=$('#stage');stage.className='';
+  mgCleanup=game.render(stage,(success,gain)=>{
+    mgCleanup?.();mgCleanup=null;
+    if(gain){state.distance+=gain;world.targetDistance=state.distance;sound.play('perk');saveBest();duelPush();}
+    nextFact();
+  },state.seed+gameCount);
 }
 function hud() {
   if(!state)return;
@@ -284,7 +311,7 @@ function hud() {
   const visible=state.lives>3?1:Math.min(state.lives,3);
   $('#hud').innerHTML=`<div class="hud-pill lives" role="img" aria-label="${esc(t('livesLabel',{count:state.lives}))}">${Array.from({length:visible},()=>icon('life')).join('')}${lost&&state.lives<3?icon('life','lost'):''}${state.lives>3?`<span class="num">×${number.format(state.lives)}</span>`:state.lives===0?`<span class="num">0</span>`:''}</div>
     ${state.forks?`<div class="hud-pill resource-pill" data-charge="skip" aria-label="${esc(t('forksLabel',{count:state.forks}))}">${icon('skip')}<span class="num">${number.format(state.forks)}</span></div>`:''}
-    <span class="hud-pill mode-pill ${official?'is-official':''}" title="${esc(t(official?'officialBadge':'trainBadge'))}">${icon(official?'trophy':'play')}<span class="mode-text">${esc(t(official?'officialBadge':'trainBadge'))}${official&&state.limit?` · ${Math.min(state.limit,state.forkCount+(view==='fact'?1:0))}/${state.limit}`:''}</span></span><div class="hud-spacer"></div><div class="hud-pill distance num" role="img" aria-label="${esc(t('distance'))}: ${esc(meters(state.distance))}"><span id="distance">${esc(odometer.text||meters(state.distance))}</span></div>${official?'':`<button type="button" class="hud-pill pause-button" data-action="pause" aria-label="${esc(t('pause'))}">${icon('pause')}</button>`}`;
+    <span class="hud-pill mode-pill ${official?'is-official':''}" title="${esc(t(official?'officialBadge':'trainBadge'))}">${icon(official?'trophy':'play')}<span class="mode-text">${esc(t(official?'officialBadge':duel?'duelBadge':'trainBadge'))}${official&&state.limit?` · ${Math.min(state.limit,state.forkCount+(view==='fact'?1:0))}/${state.limit}`:''}</span></span>${duel?`<span class="hud-pill duel-pill">${esc(duel.mode==='local'?t('duelTurn',{n:duel.player}):`${t('duelOpp')}: ${meters(duel.opp?.distance||0)}`)}</span>`:''}<div class="hud-spacer"></div><div class="hud-pill distance num" role="img" aria-label="${esc(t('distance'))}: ${esc(meters(state.distance))}"><span id="distance">${esc(odometer.text||meters(state.distance))}</span></div>${official?'':`<button type="button" class="hud-pill pause-button" data-action="pause" aria-label="${esc(t('pause'))}">${icon('pause')}</button>`}`;
   odometer.node=null;
   const charges=[['time',state.charges.time],['express',state.charges.express],['shield',state.charges.shield],['both',state.charges.both],['turbo',state.turbo],['clover',state.clover?1:0]];
   app.dataset.charges=String(charges.some(([,count])=>count>0)||!!state.route||!!state.routeOffer.length);
@@ -356,7 +383,7 @@ function answer(choice) {
   view='verdict';app.dataset.screen=view;verdictAge=0;saveBest();
   if(official)board.record(officialRun()).catch(()=>{});
   const r=state.result,branch=(choice==='T'||(choice==='timeout'&&!fact.answer)||(choice==='skip'&&fact.answer))?-1:1;
-  world.targetDistance=state.distance;
+  world.targetDistance=state.distance;duelPush();
   if(state.over) {world.crash(branch,r);sound.play('crash');}
   else {world.lives=state.lives;world.choose(branch,r);sound.play(r.correct?'right':r.bonus?'tick':r.saved?'saved':r.skip?'perk':'wrong');}
   renderRun();
@@ -415,6 +442,7 @@ function finish() {
   closeOverlay();hideToast();view='over';app.dataset.screen=view;world.stage='over';
   $('#run-view').hidden=true;$('#over-view').hidden=false;saveBest(false);
   overRank=null;overNote='';renderOver();
+  if(duel){duelFinish();return;}
   if(!official&&state.distance>0&&!qaEnabled) {
     board.recordCasual({distance:state.distance,right:state.rightCount}).then(saved=>{
       if(!saved||view!=='over')return;
@@ -435,7 +463,7 @@ function renderOver() {
   const perks=state.perksTaken.length;
   $('#over-view').innerHTML=`<section class="run-over"><div class="dialog"><div class="over-main"><h2>${esc(t(quit?'quitOver':'runOver'))}</h2><div class="run-distance num">${official&&state.limit?esc(t('rowPts',{count:number.format(officialScore(state).pts)})):esc(meters(state.distance))}</div>${official&&state.limit?`<p class="over-best">${esc(meters(state.distance))}</p>`:''}
     ${overRank!=null?`<p class="over-rank">${icon('trophy')}<span>${esc(t(official?'yourRank':'casualRank',{rank:number.format(overRank)}))}</span></p>`:''}
-    <p class="over-mode ${official?'is-official':''}">${esc(official?t('officialOver',{n:officialNumber,total:OFFICIAL_PER_MONTH}):t('trainOver'))}</p>
+    <p class="over-mode ${official?'is-official':''}">${esc(official?t('officialOver',{n:officialNumber,total:OFFICIAL_PER_MONTH}):duel?t('duel'):t('trainOver'))}</p>
     ${overNote?`<p class="over-note">${esc(overNote)}</p>`:''}${official&&state.limit&&isBoss(board.uid)?`<p class="over-note">${esc(t('bossOver'))}</p>`:''}
     <div class="over-best">${esc(t('best'))} <strong class="num">${esc(meters(best))}</strong>${state.distance>priorBest&&state.distance>0?` ${icon('trophy')}`:''}</div>
     <div class="stat-grid${state.bonusCount?' has-bonus':''}"><div class="stat"><strong class="num">${number.format(state.rightCount)}/${number.format(state.forkCount-state.bonusCount)}</strong>${esc(t('factsRightLabel'))}</div><div class="stat"><strong class="num">${number.format(state.bestStreak)}</strong>${esc(t('bestStreak'))}</div>${state.bonusCount?`<div class="stat stat-bonus"><strong class="num">${number.format(state.bonusRight)}/${number.format(state.bonusCount)}</strong>${esc(t('bonusStat'))}</div>`:''}</div>
@@ -659,7 +687,12 @@ function click(event) {
   if(target.dataset.period){showBoard(target.dataset.period);return;}
   if(target.dataset.homeTab){homeTab=target.dataset.homeTab;app.querySelectorAll('[data-home-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.homeTab===homeTab)));fillHomeBoard();return;}
   switch(target.dataset.action) {
-    case 'train':start('train');break;
+    case 'train':stopDuel();start('train');break;
+    case 'duel':showDuel();break;
+    case 'duel-create':duelCreate();break;
+    case 'duel-join':duelJoin();break;
+    case 'duel-local':duelLocal();break;
+    case 'duel-turn':closeOverlay();start('duel',duel.seed);break;
     case 'official':showOfficialIntro();break;
     case 'news-next':{const tr=$('#news-track');if(tr)tr.scrollBy({left:tr.firstElementChild.offsetWidth+12,behavior:settings.reduced?'auto':'smooth'});break;}
     case 'news-ok':try{write('xl_news',NEWS_VERSION);}catch{}closeOverlay();break;
@@ -676,8 +709,8 @@ function click(event) {
     case 'home-leaderboard':showBoard(homeTab);break;
     case 'skip':sound.unlock();answer('skip');break;
     case 'continue':continueVerdict();break;
-    case 'quit':quit=true;emit({t:'quit'});finish();break;
-    case 'home':closeOverlay();renderHome();break;
+    case 'quit':mgCleanup?.();mgCleanup=null;quit=true;emit({t:'quit'});finish();break;
+    case 'home':closeOverlay();stopDuel();renderHome();break;
     case 'sound':settings.sound=!settings.sound;saveSettings();renderHome();break;
     case 'share':share();break;
     case 'delete-data':deleteData();break;
@@ -713,6 +746,75 @@ function trapFocus(event) {
   if(event.shiftKey&&document.activeElement===nodes[0]){event.preventDefault();nodes.at(-1).focus();}
   else if(!event.shiftKey&&document.activeElement===nodes.at(-1)){event.preventDefault();nodes[0].focus();}
 }
+// Duelo ao vivo: sala com código de 4 caracteres no Apps Script (polling a cada 2 s).
+// Sem API_URL, o duelo acontece no mesmo aparelho, uma pessoa de cada vez.
+async function duelApi(body) {
+  const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  const data=await res.json().catch(()=>({}));
+  if(!data.ok)throw Object.assign(Error(data.error||'unavailable'),{code:data.error||'unavailable'});
+  return data;
+}
+function showDuel(note='') {
+  showOverlay('duel',`<h2>${esc(t('duelTitle'))}</h2><p>${esc(t('duelCopy'))}</p>${note?`<p class="over-note" role="alert">${esc(note)}</p>`:''}
+    ${API_URL?`<div class="over-actions"><button type="button" class="primary" data-action="duel-create">${esc(t('duelCreate'))}</button></div>
+    <p><label>${esc(t('duelCode'))} <input id="duel-code" maxlength="4" autocomplete="off" style="text-transform:uppercase;width:6ch"></label> <button type="button" class="secondary" data-action="duel-join">${esc(t('duelJoin'))}</button></p>`:''}
+    <p>${esc(t('duelLocalCopy'))}</p><button type="button" class="secondary" data-action="duel-local">${esc(t('duelLocal'))}</button>`,t('duel'));
+}
+async function duelCreate() {
+  try {
+    const data=await duelApi({action:'createRoom',name:board.profile?.name||''});
+    duel={mode:'online',code:data.code,seed:data.seed,player:1,opp:null};duelWatch();
+    showOverlay('duel',`<h2>${esc(data.code)}</h2><p>${esc(t('duelWaiting',{code:data.code}))}</p><button type="button" class="primary" data-action="duel-turn">${esc(t('duelGo'))}</button>`,t('duel'));
+  } catch {showDuel(t('duelOffline'));}
+}
+async function duelJoin() {
+  const code=String($('#duel-code')?.value||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{4}$/.test(code)){showDuel(t('duelBadCode'));return;}
+  try {
+    const data=await duelApi({action:'joinRoom',code,name:board.profile?.name||''});
+    duel={mode:'online',code,seed:data.seed,player:2,opp:null};duelWatch();closeOverlay();start('duel',duel.seed);
+  } catch(error) {showDuel(t(error.code==='not_found'?'duelBadCode':'duelOffline'));}
+}
+function duelLocal() {
+  duel={mode:'local',seed:crypto.getRandomValues(new Uint32Array(1))[0],player:1,scores:[]};
+  closeOverlay();start('duel',duel.seed);
+}
+function duelWatch() {
+  clearInterval(duelPoll);
+  duelPoll=setInterval(async()=>{
+    if(!duel||duel.mode!=='online')return;
+    try {
+      const res=await fetch(`${API_URL}?action=getRoom&code=${encodeURIComponent(duel.code)}`,{cache:'no-store'});
+      const data=await res.json();if(!data.ok||!duel)return;
+      duel.opp=data.room[`p${3-duel.player}`]||null;
+      if(view==='over')duelResult();else if(state&&view!=='start')hud();
+    } catch {}
+  },2000);
+}
+function duelPush() {
+  if(duel?.mode!=='online'||!state)return;
+  duelApi({action:'updateRoom',code:duel.code,player:duel.player,distance:Math.round(state.distance),over:!!state.over}).catch(()=>{});
+}
+function stopDuel() {clearInterval(duelPoll);duel=null;}
+function duelResult() {
+  const opp=duel.opp;
+  overNote=!opp||!opp.over?t('duelWait',{d:meters(opp?.distance||0)})
+    :t(state.distance>opp.distance?'duelWin':state.distance<opp.distance?'duelLose':'duelTie');
+  renderOver();
+  if(opp?.over)clearInterval(duelPoll);
+}
+function duelFinish() {
+  if(duel.mode==='online'){duelPush();duelResult();return;}
+  duel.scores[duel.player-1]=state.distance;
+  if(duel.player===1) {
+    duel.player=2;
+    showOverlay('duel',`<h2>${esc(t('duelTurn',{n:2}))}</h2><p>${esc(t('duelTurnCopy',{d:meters(duel.scores[0])}))}</p><button type="button" class="primary" data-action="duel-turn">${esc(t('duelGo'))}</button>`,t('duel'));
+  } else {
+    const [a,b]=duel.scores;
+    overNote=`${t('duelLocalResult',{a:meters(a),b:meters(b)})}. ${a===b?t('duelTie'):t('duelLocalWin',{n:a>b?1:2})}`;
+    renderOver();
+  }
+}
 function boot() {
   try {
     mount();
@@ -723,7 +825,7 @@ function boot() {
         get world(){return world;},start:(seed)=>start('train',seed),startOfficial:(seed)=>start('official',seed,1),choose,answer,continue:continueVerdict,route:takeRoute,pause,toast,
         advance(ms){elapsed=Math.min(state.deadline,elapsed+ms);if(elapsed>=state.deadline)answer('timeout');},
         settle(){if(view==='verdict'){verdictAge=4;continueVerdict();}else if(view==='perk-travel')afterPerk();},
-        patch(values){Object.assign(state,values);hud();}};
+        patch(values){Object.assign(state,values);hud();},minigame:(i)=>showMinigame(i),get duel(){return duel&&{...duel};},duelLocal,turn:()=>{closeOverlay();start('duel',duel.seed);},finish};
     }
   } catch(error) {
     console.error(error);

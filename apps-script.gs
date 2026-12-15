@@ -9,7 +9,8 @@ function sheet_() {
   return sh;
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'getRoom') return json_(getRoom_(e.parameter.code));
   const rows = sheet_().getDataRange().getValues().slice(1);
   const docs = rows.filter(r => r[0]).map(r => Object.assign({}, JSON.parse(r[2] || '{}'), {id: r[0], name: r[1]}));
   const photos = photos_(docs.map(d => d.id));
@@ -42,6 +43,7 @@ function photos_(emails) {
 }
 function doPost(e) {
   const body = JSON.parse(e.postData.contents);
+  if (body.action) return json_(room_(body));
   const id = String(body.id || '').toLowerCase().trim();
   if (!id) return json_({ok: false, error: 'invalid_argument'});
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -65,4 +67,40 @@ function limparFotos() { CacheService.getScriptCache().remove('photos'); }
 function testeFoto() {
   const res = People.People.searchDirectoryPeople({query: 'ruan.paioli@dponet.com.br', readMask: 'photos,emailAddresses', sources: ['DIRECTORY_SOURCE_TYPE_DOMAIN_PROFILE']});
   Logger.log(JSON.stringify(res));
+}
+
+// Duelo ao vivo: salas guardadas no CacheService por 6 horas (sem planilha).
+// Ações: createRoom, joinRoom, updateRoom (POST) e getRoom (GET ?action=getRoom&code=XXXX).
+function roomKey_(code) { return 'room_' + String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
+function getRoom_(code) {
+  const raw = CacheService.getScriptCache().get(roomKey_(code));
+  return raw ? {ok: true, room: JSON.parse(raw)} : {ok: false, error: 'not_found'};
+}
+function room_(body) {
+  const cache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const save = room => { cache.put(roomKey_(room.code), JSON.stringify(room), 21600); return {ok: true, code: room.code, seed: room.seed, room: room}; };
+    if (body.action === 'createRoom') {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      do { code = ''; for (let i = 0; i < 4; i++) code += letters[Math.floor(Math.random() * letters.length)]; } while (cache.get(roomKey_(code)));
+      return save({code: code, seed: Math.floor(Math.random() * 4294967296), p1: {name: String(body.name || '').slice(0, 60), distance: 0, over: false}, p2: null});
+    }
+    const found = getRoom_(body.code);
+    if (!found.ok) return found;
+    const room = found.room;
+    if (body.action === 'joinRoom') {
+      if (room.p2) return {ok: false, error: 'full'};
+      room.p2 = {name: String(body.name || '').slice(0, 60), distance: 0, over: false};
+      return save(room);
+    }
+    if (body.action === 'updateRoom') {
+      const key = Number(body.player) === 2 ? 'p2' : 'p1';
+      const prev = room[key] || {};
+      room[key] = Object.assign({}, prev, {distance: Math.max(prev.distance || 0, Number(body.distance) || 0), over: !!body.over || !!prev.over});
+      return save(room);
+    }
+    return {ok: false, error: 'invalid_argument'};
+  } finally { lock.releaseLock(); }
 }

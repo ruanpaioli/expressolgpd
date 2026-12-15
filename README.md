@@ -22,3 +22,12 @@ Os dados ficam na aba `scores` da planilha (e-mail, nome e resultados). Para apu
 - `champions.js`: depois da apuração, some 1 vitória ao campeão (nível de desafio), defina a chefona (`BOSS`) e acrescente o pódio do mês em `HALL_OF_FAME`. Os e-mails ficam como código: gere com `xlCode("email")` no Console do navegador (F12).
 - Fotos no ranking: no Apps Script, ative **Serviços > People API** e use o `apps-script.gs` atual.
 - `config.js`: `EMAIL_DOMAIN` limita o ranking a e-mails `@dponet.com.br`.
+
+## Minigames
+No Casual e no Duelo, a cada 5 afirmações entra um minigame no lugar do verdadeiro ou falso. São 4, em rodízio: Cifra (termo de 5 letras), Quatro Pilares (16 termos em 4 grupos), Mapa do Dado (caminho pelo ciclo de vida do dado) e Sem Conflito (grade de C e O). Cada um dura até 75 s. Acertou: +400 m. Errou: o trem segue, sem perder vagão. A Competição não tem minigames. O conteúdo fica em `minigames.js`.
+
+## Duelo ao vivo
+Na tela inicial, toque em "Duelo ao vivo". Uma pessoa cria a sala e passa o código de 4 caracteres. A outra digita o código e entra. As duas jogam a mesma sequência e veem os metros do rival na barra do topo. Vence quem for mais longe. Sem `API_URL` em `config.js`, use "Jogar no mesmo aparelho": uma pessoa joga, depois a outra, na mesma sequência.
+
+## Re-implantar o Apps Script
+O duelo usa ações novas em `apps-script.gs` (createRoom, joinRoom, updateRoom, getRoom). Depois de colar o código novo no editor, vá em Implantar > Gerenciar implantações, edite a implantação atual e escolha "Nova versão". Assim a URL em `config.js` continua a mesma.
