@@ -827,7 +827,7 @@ export class World {
       c.restore();
     }
     c.restore();
-    const head=this.point(z,0),label=r.name||'Rival';
+    const head=this.point(z-100,0),label=r.name||'Rival';head.y+=92;
     c.save();c.font='800 12px Raleway, system-ui, sans-serif';const w=c.measureText(label).width+14;
     rounded(c,head.x+side-w/2,head.y-46,w,20,10,'rgba(186,41,128,.92)');
     c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(label,head.x+side,head.y-36);c.restore();

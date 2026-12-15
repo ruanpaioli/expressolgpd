@@ -189,6 +189,14 @@ function prizeArt() {
 function prizeCard(boss=isBoss(board.uid)&&newRules()) {
   return `<div class="prize-card"><div class="prize-text"><span class="prize-kicker">${icon('trophy')}Prêmio do mês</span><strong>${esc(t(boss?'bossPrize':'prize'))}</strong><small>${esc(boss?t('bossPrizeRule'):newRules()?t('prizeRule'):'Para quem fizer a maior distância na Competição do mês.')}</small></div>${prizeArt()}</div>`;
 }
+// Botão de seta com dois círculos sobrepostos (decorativo)
+const go=()=>`<span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+// Medidor de recorde: meio dial com marcações; o arco cheio vai até o recorde (escala de 10 km)
+function dial(value) {
+  const ticks=Array.from({length:21},(_,i)=>{const a=Math.PI*(1-i/20),r1=i%5?78:72;return `<line x1="${100+Math.cos(a)*r1}" y1="${100-Math.sin(a)*r1}" x2="${100+Math.cos(a)*86}" y2="${100-Math.sin(a)*86}"/>`;}).join('');
+  const p=Math.min(1,(value||0)/10000),a=Math.PI*(1-p),x=100+Math.cos(a)*60,y=100-Math.sin(a)*60;
+  return `<div class="dial" role="img" aria-label="${esc(t('best'))}: ${esc(meters(value||0))}"><svg viewBox="0 0 200 108" aria-hidden="true"><g class="dial-ticks">${ticks}</g><path class="dial-base" d="M40 100a60 60 0 0 1 120 0"/>${p>0?`<path class="dial-fill" d="M40 100A60 60 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}"/>`:''}</svg><span class="dial-value"><small>${esc(t('best'))}</small><strong class="num">${esc(meters(value||0))}</strong></span></div>`;
+}
 function officialButton() {
   const left=board.officialLeft();
   if(left==null){
@@ -197,7 +205,7 @@ function officialButton() {
     return `<button type="button" class="primary official-button" disabled>${icon('trophy')}<span><b>${esc(t('official'))}</b><small>${esc(note)}</small></span></button>`;
   }
   if(left===0)return `<button type="button" class="primary official-button" disabled>${icon('trophy')}<span><b>${esc(t('official'))}</b><small>${esc(t('officialNone'))}</small></span></button>`;
-  return `<button type="button" class="primary official-button" data-action="official">${icon('trophy')}<span><b>${esc(t('official'))}</b><small>${esc(t('officialLeft',{count:left,total:OFFICIAL_PER_MONTH}))}</small></span></button>`;
+  return `<button type="button" class="primary official-button" data-action="official">${icon('trophy')}<span><b>${esc(t('official'))}</b><small>${esc(t('officialLeft',{count:left,total:OFFICIAL_PER_MONTH}))}</small></span>${go()}</button>`;
 }
 let settledBoard=false;
 board.ready.then(()=>{settledBoard=true;if(view==='start'&&!overlay&&world)renderHome();});
@@ -265,10 +273,10 @@ async function fillHomeBoard() {
 }
 function renderHome() {
   view='start';app.dataset.screen=view;$('#home').hidden=false;$('#run-view').hidden=true;$('#over-view').hidden=true;
-  $('#home').innerHTML=`<div class="home-top"><span class="brand-tag">DPOnta a Ponta · DPOnet</span><div class="home-tools"><button type="button" class="icon-button" data-action="sound" aria-label="${esc(t(settings.sound?'soundOn':'soundOff'))}" aria-pressed="${settings.sound}">${icon(settings.sound?'sound':'mute')}</button><button type="button" class="icon-button" data-action="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></div></div>
-    <div class="home-grid"><div class="home-main"><div class="home-title">${logo()}<h1>${esc(t('descriptor'))}</h1><p class="pitch">${esc(t('pitch'))}</p></div>
-    ${prizeCard()}${officialButton()}<button type="button" class="secondary train-button" data-action="train">${icon('play')}<span><b>${esc(t('train'))}</b><small>${esc(t('trainHint'))}</small></span></button><button type="button" class="secondary train-button duel-button" data-action="duel">${icon('route')}<span><b>${esc(t('duel'))}</b><small>${esc(t('duelHint'))}</small></span></button><button type="button" class="secondary read-button${hasRead()?' is-read':''}" data-action="read">${icon(hasRead()?'true':'newsletter')}<span><b>${esc(t('homeRead'))}</b><small>${esc(t(hasRead()?'homeReadDone':'homeReadHint',{title:MONTH_TEXT.title}))}</small></span></button><div class="home-links">${button('leaderboard','leaderboard','secondary','trophy')}${button('how','how','secondary','help')}${button('newsBtn','news','secondary','newsletter')}</div>
-    ${best>0?`<div class="home-best">${icon('trophy')}<span>${esc(t('best'))}</span><strong class="num">${esc(meters(best))}</strong></div>`:''}</div>
+  const first=String(board.profile?.name||'').trim().split(/\s+/)[0]||'DPOneter';
+  $('#home').innerHTML=`<div class="home-top"><div class="hello"><span class="hello-avatar" aria-hidden="true">${esc(first.slice(0,1).toUpperCase())}</span><div><p class="hello-name">Olá, ${esc(first)}</p><p class="hello-sub">${esc(t('descriptor'))}</p></div></div><div class="home-tools"><button type="button" class="icon-button" data-action="sound" aria-label="${esc(t(settings.sound?'soundOn':'soundOff'))}" aria-pressed="${settings.sound}">${icon(settings.sound?'sound':'mute')}</button><button type="button" class="icon-button" data-action="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></div></div>
+    <div class="home-grid"><div class="home-main"><div class="home-title"><div class="hero-top"><span class="chip">DPOnta a Ponta</span><span class="barcode" aria-hidden="true"></span></div>${logo()}<h1 class="sr-only">${esc(t('title'))}: ${esc(t('descriptor'))}</h1><p class="pitch">${esc(t('pitch'))}</p>${dial(best)}</div>
+    ${officialButton()}<div class="mode-grid"><button type="button" class="secondary train-button mode-card" data-action="train">${icon('play')}<span><b>${esc(t('train'))}</b><small>${esc(t('trainHint'))}</small></span>${go()}</button><button type="button" class="secondary train-button duel-button mode-card is-dark" data-action="duel">${icon('route')}<span><b>${esc(t('duel'))}</b><small>${esc(t('duelHint'))}</small></span>${go()}</button></div>${prizeCard()}<button type="button" class="secondary read-button mode-card${hasRead()?' is-read':''}" data-action="read">${icon(hasRead()?'true':'newsletter')}<span><b>${esc(t('homeRead'))}</b><small>${esc(t(hasRead()?'homeReadDone':'homeReadHint',{title:MONTH_TEXT.title}))}</small></span>${go()}</button><div class="home-links">${button('leaderboard','leaderboard','secondary','trophy')}${button('how','how','secondary','help')}${button('newsBtn','news','secondary','newsletter')}</div></div>
     <footer class="home-credit">Expresso LGPD é um projeto da <b>equipe de Marketing</b> da DPOnet${MONTH_TEXT.author?` · Texto do mês por <b>${esc(MONTH_TEXT.author)}</b> (${esc(MONTH_TEXT.authorTeam.replace(/^setor de /,''))})`:''}</footer>
     <section class="home-board" id="home-board" aria-labelledby="home-board-title" ${settledBoard&&!board.db?'hidden':''}><h2 id="home-board-title">${icon('trophy')}${esc(t('homeBoard'))} <small>${esc(monthName())}</small></h2><div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${homeTab==='month'}" data-home-tab="month">${esc(t('tabComp'))}</button><button type="button" role="tab" aria-selected="${homeTab==='casual'}" data-home-tab="casual">${esc(t('tabCasual'))}</button></div><div id="home-board-list"><p class="board-note">${esc(t('boardLoading'))}</p></div><button type="button" class="secondary" data-action="home-leaderboard">${esc(t('seeBoard'))}</button></section></div>`;
   fillHomeBoard();
@@ -805,7 +813,7 @@ function rivalInfo() {
 // Mini mapa: elemento fixo (não é recriado), assim a transição de posição fica suave entre polls
 function duelMap() {
   const box=$('#duel-map');if(!box)return;
-  const rival=state&&rivalInfo();world?.setRival(rival);app.dataset.duel=String(!!rival);
+  const rival=state&&rivalInfo();world?.setRival(rival);const was=app.dataset.duel;app.dataset.duel=String(!!rival);if(was!==app.dataset.duel&&view==='fact')fitFact();
   if(!rival){box.hidden=true;box.innerHTML='';return;}
   const me={name:duel.mode==='local'?'Pessoa 2':board.profile?.name||t('you'),distance:state.distance},top=Math.max(me.distance,rival.distance,100);
   if(!box.firstChild)box.innerHTML='<div class="duel-track"><span class="duel-marker is-me"><b></b><i class="num"></i></span><span class="duel-marker is-rival"><b></b><i class="num"></i></span></div>';
