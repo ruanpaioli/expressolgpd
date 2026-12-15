@@ -69,22 +69,22 @@ function testeFoto() {
   Logger.log(JSON.stringify(res));
 }
 
-// Duelo ao vivo: salas guardadas no CacheService por 6 horas (sem planilha).
+// Duelo ao vivo: salas no CacheService (rapidez) e gravadas na aba 'duelos' (histórico permanente).
 // Ações: createRoom, joinRoom, updateRoom (POST) e getRoom (GET ?action=getRoom&code=XXXX).
 function roomKey_(code) { return 'room_' + String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
 function getRoom_(code) {
-  const raw = CacheService.getScriptCache().get(roomKey_(code));
+  const raw = CacheService.getScriptCache().get(roomKey_(code)) || roomRow_(code).json;
   return raw ? {ok: true, room: JSON.parse(raw)} : {ok: false, error: 'not_found'};
 }
 function room_(body) {
   const cache = CacheService.getScriptCache();
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const save = room => { cache.put(roomKey_(room.code), JSON.stringify(room), 21600); return {ok: true, code: room.code, seed: room.seed, room: room}; };
+    const save = room => { cache.put(roomKey_(room.code), JSON.stringify(room), 21600); saveRoomRow_(room); return {ok: true, code: room.code, seed: room.seed, room: room}; };
     if (body.action === 'createRoom') {
       const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
-      do { code = ''; for (let i = 0; i < 4; i++) code += letters[Math.floor(Math.random() * letters.length)]; } while (cache.get(roomKey_(code)));
+      do { code = ''; for (let i = 0; i < 4; i++) code += letters[Math.floor(Math.random() * letters.length)]; } while (cache.get(roomKey_(code)) || roomRow_(code).json);
       return save({code: code, seed: Math.floor(Math.random() * 4294967296), p1: {name: String(body.name || '').slice(0, 60), distance: 0, over: false}, p2: null});
     }
     const found = getRoom_(body.code);
@@ -103,4 +103,24 @@ function room_(body) {
     }
     return {ok: false, error: 'invalid_argument'};
   } finally { lock.releaseLock(); }
+}
+
+function duelSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('duelos');
+  if (!sh) { sh = ss.insertSheet('duelos'); sh.appendRow(['codigo', 'atualizado', 'jogador1', 'metros1', 'jogador2', 'metros2', 'json']); }
+  return sh;
+}
+function roomRow_(code) {
+  const key = roomKey_(code).slice(5), sh = duelSheet_(), last = sh.getLastRow();
+  if (!key || last < 2) return {row: 0, json: null};
+  const codes = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = codes.length - 1; i >= 0; i--) if (String(codes[i][0]) === key) return {row: i + 2, json: sh.getRange(i + 2, 7).getValue() || null};
+  return {row: 0, json: null};
+}
+function saveRoomRow_(room) {
+  const sh = duelSheet_(), p1 = room.p1 || {}, p2 = room.p2 || {};
+  const values = [[room.code, new Date(), p1.name || '', p1.distance || 0, p2.name || '', p2.distance || 0, JSON.stringify(room)]];
+  const found = roomRow_(room.code);
+  if (found.row) sh.getRange(found.row, 1, 1, 7).setValues(values); else sh.appendRow(values[0]);
 }

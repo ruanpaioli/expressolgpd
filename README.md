@@ -27,7 +27,7 @@ Os dados ficam na aba `scores` da planilha (e-mail, nome e resultados). Para apu
 No Casual e no Duelo, a cada 5 afirmações entra um minigame no lugar do verdadeiro ou falso. São 4, em rodízio: Cifra (termo de 5 letras), Quatro Pilares (16 termos em 4 grupos), Mapa do Dado (caminho pelo ciclo de vida do dado) e Sem Conflito (grade de C e O). Cada um dura até 75 s. Acertou: +400 m. Errou: o trem segue, sem perder vagão. A Competição não tem minigames. O conteúdo fica em `minigames.js`.
 
 ## Duelo ao vivo
-Na tela inicial, toque em "Duelo ao vivo". Uma pessoa cria a sala e passa o código de 4 caracteres. A outra digita o código e entra. As duas jogam a mesma sequência e veem os metros do rival na barra do topo. Vence quem for mais longe. Sem `API_URL` em `config.js`, use "Jogar no mesmo aparelho": uma pessoa joga, depois a outra, na mesma sequência.
+Na tela inicial, toque em "Duelo ao vivo". Uma pessoa cria a sala e passa o código de 4 caracteres. A outra digita o código e entra. As duas jogam a mesma sequência e veem os metros do rival na barra do topo. Vence quem for mais longe. Sem `API_URL` em `config.js`, use "Jogar no mesmo aparelho": uma pessoa joga, depois a outra, na mesma sequência. Cada duelo fica salvo na aba `duelos` da planilha (código, nomes e metros), e os dados não se apagam.
 
 ## Re-implantar o Apps Script
 O duelo usa ações novas em `apps-script.gs` (createRoom, joinRoom, updateRoom, getRoom). Depois de colar o código novo no editor, vá em Implantar > Gerenciar implantações, edite a implantação atual e escolha "Nova versão". Assim a URL em `config.js` continua a mesma.
