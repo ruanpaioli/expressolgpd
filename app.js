@@ -135,7 +135,7 @@ function mount() {
   app.dataset.screen='start';
   app.innerHTML=`<canvas id="world" aria-hidden="true"></canvas><div class="world-shade"></div><span id="station-marker" aria-hidden="true" hidden></span>
     <section class="home" id="home"></section>
-    <div id="run-view" hidden><header class="hud" id="hud"></header><div class="charge-bar" id="charges"></div>
+    <div id="run-view" hidden><header class="hud" id="hud"></header><div class="duel-map" id="duel-map" hidden></div><div class="charge-bar" id="charges"></div>
     <div id="stage"></div><aside class="side-panel perks-panel" id="perks-panel" hidden></aside><aside class="side-panel board-panel" id="board-panel" hidden></aside></div>
     <div id="over-view" hidden></div><div id="modal" hidden></div>
     <div id="toast" role="status" hidden></div><div id="announcement" class="sr-only" role="status" aria-live="polite"></div>`;
@@ -312,7 +312,7 @@ function hud() {
   $('#hud').innerHTML=`<div class="hud-pill lives" role="img" aria-label="${esc(t('livesLabel',{count:state.lives}))}">${Array.from({length:visible},()=>icon('life')).join('')}${lost&&state.lives<3?icon('life','lost'):''}${state.lives>3?`<span class="num">×${number.format(state.lives)}</span>`:state.lives===0?`<span class="num">0</span>`:''}</div>
     ${state.forks?`<div class="hud-pill resource-pill" data-charge="skip" aria-label="${esc(t('forksLabel',{count:state.forks}))}">${icon('skip')}<span class="num">${number.format(state.forks)}</span></div>`:''}
     <span class="hud-pill mode-pill ${official?'is-official':''}" title="${esc(t(official?'officialBadge':'trainBadge'))}">${icon(official?'trophy':'play')}<span class="mode-text">${esc(t(official?'officialBadge':duel?'duelBadge':'trainBadge'))}${official&&state.limit?` · ${Math.min(state.limit,state.forkCount+(view==='fact'?1:0))}/${state.limit}`:''}</span></span>${duel?`<span class="hud-pill duel-pill">${esc(duel.mode==='local'?t('duelTurn',{n:duel.player}):`${t('duelOpp')}: ${meters(duel.opp?.distance||0)}`)}</span>`:''}<div class="hud-spacer"></div><div class="hud-pill distance num" role="img" aria-label="${esc(t('distance'))}: ${esc(meters(state.distance))}"><span id="distance">${esc(odometer.text||meters(state.distance))}</span></div>${official?'':`<button type="button" class="hud-pill pause-button" data-action="pause" aria-label="${esc(t('pause'))}">${icon('pause')}</button>`}`;
-  odometer.node=null;
+  odometer.node=null;duelMap();
   const charges=[['time',state.charges.time],['express',state.charges.express],['shield',state.charges.shield],['both',state.charges.both],['turbo',state.turbo],['clover',state.clover?1:0]];
   app.dataset.charges=String(charges.some(([,count])=>count>0)||!!state.route||!!state.routeOffer.length);
   $('.distance').style.setProperty('--characters',String(meters(state.distance).length));
@@ -795,7 +795,27 @@ function duelPush() {
   if(duel?.mode!=='online'||!state)return;
   duelApi({action:'updateRoom',code:duel.code,player:duel.player,distance:Math.round(state.distance),over:!!state.over}).catch(()=>{});
 }
-function stopDuel() {clearInterval(duelPoll);duel=null;}
+function stopDuel() {clearInterval(duelPoll);duel=null;world?.setRival(null);duelMap();}
+// Rival atual: no online, o outro lado da sala; no mesmo aparelho, o resultado da pessoa 1 enquanto a pessoa 2 joga
+function rivalInfo() {
+  if(!duel)return null;
+  if(duel.mode==='online')return duel.opp?{name:duel.opp.name||t('duelOpp'),distance:+duel.opp.distance||0}:null;
+  return duel.player===2&&duel.scores[0]!=null?{name:'Pessoa 1',distance:duel.scores[0]}:null;
+}
+// Mini mapa: elemento fixo (não é recriado), assim a transição de posição fica suave entre polls
+function duelMap() {
+  const box=$('#duel-map');if(!box)return;
+  const rival=state&&rivalInfo();world?.setRival(rival);app.dataset.duel=String(!!rival);
+  if(!rival){box.hidden=true;box.innerHTML='';return;}
+  const me={name:duel.mode==='local'?'Pessoa 2':board.profile?.name||t('you'),distance:state.distance},top=Math.max(me.distance,rival.distance,100);
+  if(!box.firstChild)box.innerHTML='<div class="duel-track"><span class="duel-marker is-me"><b></b><i class="num"></i></span><span class="duel-marker is-rival"><b></b><i class="num"></i></span></div>';
+  box.hidden=false;
+  for(const [cls,who] of [['is-me',me],['is-rival',rival]]) {
+    const m=box.querySelector(`.${cls}`);m.style.setProperty('--x',String(Math.min(1,who.distance/top)));
+    m.querySelector('b').textContent=who.name;m.querySelector('i').textContent=meters(who.distance);
+  }
+  box.setAttribute('aria-label',`${me.name}: ${meters(me.distance)}. ${rival.name}: ${meters(rival.distance)}`);box.setAttribute('role','img');
+}
 function duelResult() {
   const opp=duel.opp;
   overNote=!opp||!opp.over?t('duelWait',{d:meters(opp?.distance||0)})

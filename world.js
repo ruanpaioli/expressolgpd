@@ -323,6 +323,7 @@ export class World {
     this.track();
     this.crossings(first,last);
     if(this.effect)this.signals();
+    this.drawRival(dt);
     this.drawTrain(dt);
     this.drawParticles(dt);
     if(XMAS&&!this.reduced)this.snowfall();
@@ -803,6 +804,33 @@ export class World {
       rounded(c,-4,-21,8,42,3,stripe);for(const x of [-10,6])for(const y of [-14,6])rounded(c,x,y,4,8,2,'#d5deec');
     }
     c.restore();
+  }
+  // Duelo: trem fantasma num trilho paralelo, à frente ou atrás conforme a diferença de metros
+  setRival(rival) {
+    if(!rival){this.rival=null;return;}
+    if(!this.rival)this.rivalShown=rival.distance;
+    this.rival={name:String(rival.name||''),distance:+rival.distance||0};
+  }
+  drawRival(dt) {
+    const r=this.rival;if(!r||this.stage==='start')return;
+    this.rivalShown+=(r.distance-this.rivalShown)*Math.min(1,dt*(this.reduced?8:1.6));
+    const c=this.c,gap=Math.max(-340,Math.min(340,(this.rivalShown-this.distance)*.6)),z=this.train+gap,side=68;
+    // Trilho paralelo, discreto
+    c.save();c.globalAlpha=.35;c.strokeStyle='#243155';c.lineWidth=2;c.setLineDash([10,8]);
+    for(const o of [-6,6]){c.beginPath();for(let k=-500;k<=500;k+=20){const p=this.point(this.train+k,0);k===-500?c.moveTo(p.x+side+o,p.y):c.lineTo(p.x+side+o,p.y);}c.stroke();}
+    c.restore();
+    c.save();c.globalAlpha=.6;
+    for(let i=2;i>=0;i--) {
+      const p=this.point(z-i*50,0);c.save();c.translate(p.x+side,p.y);
+      rounded(c,-13,-22,26,44,i?6:10,i?'#ba2980':'#8a1f60');
+      if(!i){rounded(c,-8,-16,16,10,3,'#ffffff');}
+      c.restore();
+    }
+    c.restore();
+    const head=this.point(z,0),label=r.name||'Rival';
+    c.save();c.font='800 12px Raleway, system-ui, sans-serif';const w=c.measureText(label).width+14;
+    rounded(c,head.x+side-w/2,head.y-46,w,20,10,'rgba(186,41,128,.92)');
+    c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(label,head.x+side,head.y-36);c.restore();
   }
   drawTrain(dt) {
     const c=this.c,engine=this.point(this.train),e=this.effect;
