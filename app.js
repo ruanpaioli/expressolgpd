@@ -178,7 +178,16 @@ function prizeCard(boss=isBoss(board.uid)&&newRules()) {
 }
 // Competição encerrada: prêmio já pago pelo RH (pagamento do Flash programado). Mude para false para reabrir.
 const COMPETITION_CLOSED=true;
-function showCompetitionClosed(){showOverlay('official',`<h2>Competição encerrada</h2><p>A Competição deste mês foi encerrada antes do prazo: o RH precisava programar hoje o pagamento do voucher no Flash, então a premiação já foi definida e paga.</p><p>O modo Casual continua liberado. Obrigado a todo mundo que participou!</p><div class="dialog-actions">${button('notNow','close','primary')}</div>`,t('official'));}
+const CLOSED_DATE='15/12/2026';
+async function winnerHtml(){
+  if(!await board.ready||!board.loaded)return '';
+  const w=board.rows('month').find(r=>r.rank===1);if(!w)return '';
+  const name=(await board.names([w.id]))[w.id]||t('someone');
+  const bits=Array.from({length:24},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${((i*7)%20)/10}s;animation-duration:${2.4+(i%5)*.4}s;background:${['#ff4f7b','#ffc53d','#2fb67c','#3d8bff','#9b5cff'][i%5]}"></i>`).join('');
+  return `<div class="winner-card" aria-label="Vencedora da Competição: ${esc(name)}"><div class="confetti" aria-hidden="true">${bits}</div><span class="winner-kicker">${icon('trophy')}Vencedora da Competição</span><div class="winner-avatar">${avatar(w,name)}</div><strong class="winner-name">${esc(name)}</strong><small>${esc(w.pts!=null?t('rowPts',{count:number.format(w.pts)}):meters(w.distance))}</small><div class="podium" aria-hidden="true"><span class="p2">2</span><span class="p1">🥇 1</span><span class="p3">3</span></div></div>`;
+}
+async function fillWinner(){const h=await winnerHtml();document.querySelectorAll('.winner-slot').forEach(n=>{n.innerHTML=h;});}
+function showCompetitionClosed(){showOverlay('official',`<h2>Competição encerrada</h2><p>A Competição deste mês foi encerrada em ${CLOSED_DATE}, data em que o RH programou o pagamento do voucher no Flash. A premiação já foi definida e paga.</p><p>O modo Casual continua liberado. Obrigado a todo mundo que participou!</p><div class="winner-slot"></div><div class="dialog-actions"><button type="button" class="primary" data-action="close">Entendi</button></div>`,t('official'));fillWinner();}
 function officialButton() {
   if(COMPETITION_CLOSED)return `<button type="button" class="primary official-button is-disabled" aria-disabled="true" data-action="official">${icon('trophy')}<span><b>${esc(t('official'))}</b><small>Encerrada: prêmio já pago</small></span></button>`;
   const left=board.officialLeft();
@@ -614,7 +623,8 @@ async function fillBoard(which) {
   if(generation!==boardGeneration||overlay!=='board')return;
   const rank=rows.find(r=>r.you)?.rank;
   const note=which==='casual'?t('casualNote'):which==='all'?t('allNote'):which==='hall'?t('hallNote'):'';
-  content.innerHTML=(note?`<p class="board-note">${esc(note)}</p>`:'')+(list||`<p class="board-note">${esc(t('boardEmpty'))}</p>`)+(rank?`<p class="board-rank">${icon('trophy')}${esc(t(which==='all'?'rankAllTime':which==='casual'?'casualRank':which==='hall'?'hallRank':'yourRank',{rank:number.format(rank)}))}</p>`:'');
+  content.innerHTML=(which==='month'&&COMPETITION_CLOSED?'<div class="winner-slot"></div>':'')+(note?`<p class="board-note">${esc(note)}</p>`:'')+(list||`<p class="board-note">${esc(t('boardEmpty'))}</p>`)+(rank?`<p class="board-rank">${icon('trophy')}${esc(t(which==='all'?'rankAllTime':which==='casual'?'casualRank':which==='hall'?'hallRank':'yourRank',{rank:number.format(rank)}))}</p>`:'');
+  if(which==='month'&&COMPETITION_CLOSED)fillWinner();
 }
 let sideGeneration=0;
 async function loadSideBoard() {
