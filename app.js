@@ -176,7 +176,11 @@ function prizeArt() {
 function prizeCard(boss=isBoss(board.uid)&&newRules()) {
   return `<div class="prize-card"><div class="prize-text"><span class="prize-kicker">${icon('trophy')}Prêmio do mês</span><strong>${esc(t(boss?'bossPrize':'prize'))}</strong><small>${esc(boss?t('bossPrizeRule'):newRules()?t('prizeRule'):'Para quem fizer a maior distância na Competição do mês.')}</small></div>${prizeArt()}</div>`;
 }
+// Competição encerrada: prêmio já pago pelo RH (pagamento do Flash programado). Mude para false para reabrir.
+const COMPETITION_CLOSED=true;
+function showCompetitionClosed(){showOverlay('official',`<h2>Competição encerrada</h2><p>A Competição deste mês foi encerrada antes do prazo: o RH precisava programar hoje o pagamento do voucher no Flash, então a premiação já foi definida e paga.</p><p>O modo Casual continua liberado. Obrigado a todo mundo que participou!</p><div class="dialog-actions">${button('notNow','close','primary')}</div>`,t('official'));}
 function officialButton() {
+  if(COMPETITION_CLOSED)return `<button type="button" class="primary official-button is-disabled" aria-disabled="true" data-action="official">${icon('trophy')}<span><b>${esc(t('official'))}</b><small>Encerrada: prêmio já pago</small></span></button>`;
   const left=board.officialLeft();
   if(left==null){
     if(board.needsProfile)return `<button type="button" class="primary official-button" data-action="profile">${icon('trophy')}<span><b>${esc(t('official'))}</b><small>${esc(t('officialUnavailable'))}</small></span></button>`;
@@ -440,7 +444,7 @@ function renderOver() {
     <div class="over-best">${esc(t('best'))} <strong class="num">${esc(meters(best))}</strong>${state.distance>priorBest&&state.distance>0?` ${icon('trophy')}`:''}</div>
     <div class="stat-grid${state.bonusCount?' has-bonus':''}"><div class="stat"><strong class="num">${number.format(state.rightCount)}/${number.format(state.forkCount-state.bonusCount)}</strong>${esc(t('factsRightLabel'))}</div><div class="stat"><strong class="num">${number.format(state.bestStreak)}</strong>${esc(t('bestStreak'))}</div>${state.bonusCount?`<div class="stat stat-bonus"><strong class="num">${number.format(state.bonusRight)}/${number.format(state.bonusCount)}</strong>${esc(t('bonusStat'))}</div>`:''}</div>
     ${perks?`<p class="summary">${esc(t('perksTaken'))}</p><div class="perk-collection">${perkList('chip')}</div>`:''}</div>
-    <div class="over-actions ${board.officialLeft()?'has-official':''}">${board.officialLeft()?`<button type="button" class="primary" data-action="official">${icon('trophy')}${esc(t('nextOfficial',{count:board.officialLeft(),word:board.officialLeft()===1?'restante':'restantes'}))}</button>${button('trainAgain','train','secondary','play')}`:button('trainAgain','train','primary','play')}${button('share','share','secondary','share')}${button('leaderboard','leaderboard','secondary','trophy')}${button('home','home','small-link')}</div></div></section>`;
+    <div class="over-actions ${!COMPETITION_CLOSED&&board.officialLeft()?'has-official':''}">${!COMPETITION_CLOSED&&board.officialLeft()?`<button type="button" class="primary" data-action="official">${icon('trophy')}${esc(t('nextOfficial',{count:board.officialLeft(),word:board.officialLeft()===1?'restante':'restantes'}))}</button>${button('trainAgain','train','secondary','play')}`:button('trainAgain','train','primary','play')}${button('share','share','secondary','share')}${button('leaderboard','leaderboard','secondary','trophy')}${button('home','home','small-link')}</div></div></section>`;
 }
 function updateTimer() {
   if(view!=='fact')return;
@@ -660,11 +664,11 @@ function click(event) {
   if(target.dataset.homeTab){homeTab=target.dataset.homeTab;app.querySelectorAll('[data-home-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.homeTab===homeTab)));fillHomeBoard();return;}
   switch(target.dataset.action) {
     case 'train':start('train');break;
-    case 'official':showOfficialIntro();break;
+    case 'official':if(COMPETITION_CLOSED)showCompetitionClosed();else showOfficialIntro();break;
     case 'news-next':{const tr=$('#news-track');if(tr)tr.scrollBy({left:tr.firstElementChild.offsetWidth+12,behavior:settings.reduced?'auto':'smooth'});break;}
     case 'news-ok':try{write('xl_news',NEWS_VERSION);}catch{}closeOverlay();break;
     case 'news':showNews();break;
-    case 'official-start':if(hasRead())beginOfficial();else showReading(false);break;
+    case 'official-start':if(COMPETITION_CLOSED){showCompetitionClosed();break;}if(hasRead())beginOfficial();else showReading(false);break;
     case 'reread':showReading(false);break;
     case 'read':showReading(true);break;
     case 'read-done':readDone(target.dataset.home==='1');break;
